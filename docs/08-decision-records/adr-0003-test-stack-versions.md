@@ -1,6 +1,6 @@
 # ADR-0003: Test stack versions (FluentAssertions 7.x, xUnit v2)
 
-**Status:** Accepted. Needs your confirmation (see "Open question").
+**Status:** Accepted and confirmed by the project owner (FluentAssertions stays on 7.x).
 
 ## Context
 
@@ -43,6 +43,6 @@ I did not read the full 8.x license text, so I treat it only as "no longer plain
 - Putting `Version="..."` in a `.csproj`: with central package management that is a build error (NU1008), by design.
 - Assuming a package's license from memory. Check the `.nuspec` or the package page when adding or upgrading.
 
-## Open question
+## Resolution
 
-Do you want to stay on FluentAssertions 7.2.0, move to 8.x after reviewing its licence terms, or switch to xUnit's built-in assertions? Nothing else in the repo depends on the answer, and the change is a version line plus the `using`s.
+The owner confirmed: **keep FluentAssertions 7.x** (7.2.0, Apache-2.0). Do not upgrade to 8.x without a new decision and a licence review.
