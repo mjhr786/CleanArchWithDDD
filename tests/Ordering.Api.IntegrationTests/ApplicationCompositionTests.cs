@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Ordering.Api.Composition;
 using Ordering.Application.Abstractions;
-using Ordering.Application.IntegrationEvents;
+using Ordering.Application.Fulfillment;
+using Shared.Contracts;
 using Ordering.Application.Messaging;
 using Ordering.Application.Orders.Commands;
 using Ordering.Application.Orders.Dtos;
@@ -33,6 +34,8 @@ public class ApplicationCompositionTests
         services.AddScoped<IIntegrationEventPublisher, UnreachablePorts>();
         services.AddScoped<IOrderLimitsProvider, UnreachablePorts>();
         services.AddScoped<IClock, UnreachablePorts>();
+        services.AddScoped<IOrderFulfillmentStates, UnreachablePorts>();
+        services.AddSingleton(new FulfillmentOptions());
 
         // ValidateOnBuild fails the test if any registered service has a dependency nobody registered.
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
@@ -52,7 +55,8 @@ public class ApplicationCompositionTests
         using var provider = BuildProvider();
         using var scope = provider.CreateScope();
         var commands = typeof(ICommandHandler<,>).Assembly.GetTypes()
-            .Where(type => type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICommand<>)))
+            .Where(type => type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICommand<>))
+                && type.Namespace == "Ordering.Application.Orders.Commands")
             .ToList();
 
         commands.Should().HaveCount(9);
@@ -67,6 +71,20 @@ public class ApplicationCompositionTests
                 typeof(IEnumerable<>).MakeGenericType(typeof(IValidator<>).MakeGenericType(command)));
             validators.Cast<object>().Should().ContainSingle($"{command.Name} needs a validator");
         }
+    }
+
+    [Fact]
+    public void The_saga_commands_and_integration_handlers_have_exactly_one_handler_each()
+    {
+        using var provider = BuildProvider();
+        using var scope = provider.CreateScope();
+        var services = scope.ServiceProvider;
+
+        services.GetServices<ICommandHandler<ApplyStockReservedCommand, Unit>>().Should().ContainSingle();
+        services.GetServices<ICommandHandler<ApplyStockReservationFailedCommand, Unit>>().Should().ContainSingle();
+        services.GetServices<ICommandHandler<TimeOutOverdueFulfillmentsCommand, int>>().Should().ContainSingle();
+        services.GetServices<Shared.Messaging.IIntegrationEventHandler<Shared.Contracts.Inventory.StockReservedIntegrationEvent>>().Should().ContainSingle();
+        services.GetServices<Shared.Messaging.IIntegrationEventHandler<Shared.Contracts.Inventory.StockReservationFailedIntegrationEvent>>().Should().ContainSingle();
     }
 
     [Fact]
@@ -116,7 +134,7 @@ public class ApplicationCompositionTests
 
     /// <summary>One stub for every port: any call means the pipeline reached a place it should not have.</summary>
     private sealed class UnreachablePorts :
-        IOrderRepository, IOrderReadRepository, IUnitOfWork, ICatalogPriceProvider, IIntegrationEventPublisher, IOrderLimitsProvider, IClock
+        IOrderRepository, IOrderReadRepository, IUnitOfWork, ICatalogPriceProvider, IIntegrationEventPublisher, IOrderLimitsProvider, IClock, IOrderFulfillmentStates
     {
         public OrderLimits Current => throw Unreachable();
 
@@ -136,7 +154,14 @@ public class ApplicationCompositionTests
 
         public Task<CatalogProduct?> FindAsync(ProductId productId, CancellationToken cancellationToken) => throw Unreachable();
 
-        public Task PublishAsync(IIntegrationEvent integrationEvent, CancellationToken cancellationToken) => throw Unreachable();
+        public Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken) => throw Unreachable();
+
+        public Task<OrderFulfillmentState?> GetAsync(OrderId orderId, CancellationToken cancellationToken) => throw Unreachable();
+
+        public void Add(OrderFulfillmentState state) => throw Unreachable();
+
+        public Task<IReadOnlyList<OrderFulfillmentState>> ListAwaitingStartedAtOrBeforeAsync(DateTimeOffset startedAtOrBefore, int maxCount, CancellationToken cancellationToken) =>
+            throw Unreachable();
 
         private static InvalidOperationException Unreachable() => new("A port was used where the test expected the pipeline to stop earlier.");
     }

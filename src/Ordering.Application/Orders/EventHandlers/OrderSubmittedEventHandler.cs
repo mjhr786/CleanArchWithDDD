@@ -1,5 +1,4 @@
-using Ordering.Application.Abstractions;
-using Ordering.Application.IntegrationEvents;
+using Ordering.Application.Fulfillment;
 using Ordering.Application.Messaging;
 using Ordering.Domain.Orders.Events;
 
@@ -7,23 +6,12 @@ namespace Ordering.Application.Orders.EventHandlers;
 
 /// <summary>
 /// Policy P1 (docs/01-strategic-design/event-storming.md): "when OrderSubmitted, Inventory reserves stock".
-/// Translates the internal domain event into the published contract and hands it to the publisher port.
-/// The translation is manual on purpose: the integration event is a promise to other teams and must not change just
-/// because the domain model was refactored (docs/04-application-layer/domain-events-vs-integration-events.md).
+/// The handler only HANDS OVER to the process manager, which starts the fulfilment conversation and publishes the integration
+/// event (the published contract is built there, by hand, so a refactoring of the domain event cannot change what other
+/// teams see: docs/04-application-layer/domain-events-vs-integration-events.md). It runs inside the Submit transaction.
 /// </summary>
-public sealed class OrderSubmittedEventHandler(IIntegrationEventPublisher publisher) : IDomainEventHandler<OrderSubmitted>
+public sealed class OrderSubmittedEventHandler(OrderFulfillmentProcess process) : IDomainEventHandler<OrderSubmitted>
 {
-    public Task HandleAsync(OrderSubmitted domainEvent, CancellationToken cancellationToken)
-    {
-        var integrationEvent = new OrderSubmittedIntegrationEvent(
-            EventId: Guid.NewGuid(),
-            OccurredAt: domainEvent.OccurredAt,
-            OrderId: domainEvent.OrderId.Value,
-            CustomerId: domainEvent.CustomerId.Value,
-            Lines: domainEvent.Lines.Select(line => new OrderSubmittedLine(line.Sku.Value, line.Quantity.Value)).ToList(),
-            TotalAmount: domainEvent.Total.Amount,
-            Currency: domainEvent.Total.Currency.Code);
-
-        return publisher.PublishAsync(integrationEvent, cancellationToken);
-    }
+    public Task HandleAsync(OrderSubmitted domainEvent, CancellationToken cancellationToken) =>
+        process.StartAsync(domainEvent, cancellationToken);
 }

@@ -1,4 +1,6 @@
 using Ordering.Application.Abstractions;
+using Ordering.Application.Fulfillment;
+using Shared.Messaging;
 using Ordering.Application.Messaging;
 using Ordering.Application.Validation;
 
@@ -23,6 +25,10 @@ public static class ApplicationServiceCollectionExtensions
         RegisterImplementationsOf(services, applicationAssembly, typeof(IQueryHandler<,>));
         RegisterImplementationsOf(services, applicationAssembly, typeof(IValidator<>));
         RegisterImplementationsOf(services, applicationAssembly, typeof(IDomainEventHandler<>));
+        RegisterImplementationsOf(services, applicationAssembly, typeof(IIntegrationEventHandler<>));
+
+        // The saga's process manager: a plain class, scoped so it shares the request's unit of work with the order it changes.
+        services.AddScoped<OrderFulfillmentProcess>();
 
         services.AddSingleton<IApplicationLogger>(provider =>
             new MicrosoftApplicationLogger(provider.GetRequiredService<ILoggerFactory>().CreateLogger("Ordering.Application")));
@@ -35,7 +41,7 @@ public static class ApplicationServiceCollectionExtensions
         return services;
     }
 
-    private static void RegisterImplementationsOf(IServiceCollection services, System.Reflection.Assembly assembly, Type openGenericInterface)
+    internal static void RegisterImplementationsOf(IServiceCollection services, System.Reflection.Assembly assembly, Type openGenericInterface)
     {
         // Open generic classes are skipped on purpose: they are the DECORATORS (LoggingCommandDecorator<,> ...). They also
         // implement ICommandHandler<,>, but they are never looked up by the container; the dispatcher wraps them around a handler.

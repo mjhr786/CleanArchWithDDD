@@ -1,5 +1,6 @@
 using Ordering.Application.Abstractions;
-using Ordering.Application.IntegrationEvents;
+using Ordering.Application.Fulfillment;
+using Shared.Contracts.Ordering;
 using Ordering.Application.Messaging;
 using Ordering.Application.Orders.Commands;
 using Ordering.Application.Orders.EventHandlers;
@@ -29,6 +30,7 @@ public class UseCaseFlowTests
         var logger = new RecordingLogger();
         var clock = new FixedClock();
         var limits = new FixedLimits();
+        var process = new OrderFulfillmentProcess(new InMemoryFulfillmentStates(), _orders, _publisher, clock);
 
         var services = new FakeServiceProvider()
             .Add<IApplicationLogger>(logger)
@@ -40,8 +42,8 @@ public class UseCaseFlowTests
             .Add<ICommandHandler<CancelOrderCommand, Unit>>(new CancelOrderCommandHandler(_orders, clock))
             .Add<Ordering.Application.Validation.IValidator<CreateDraftOrderCommand>>(new CreateDraftOrderCommandValidator())
             .Add<Ordering.Application.Validation.IValidator<AddOrderLineCommand>>(new AddOrderLineCommandValidator())
-            .Add<IDomainEventHandler<OrderSubmitted>>(new OrderSubmittedEventHandler(_publisher))
-            .Add<IDomainEventHandler<OrderCancelled>>(new OrderCancelledEventHandler(_publisher));
+            .Add<IDomainEventHandler<OrderSubmitted>>(new OrderSubmittedEventHandler(process))
+            .Add<IDomainEventHandler<OrderCancelled>>(new OrderCancelledEventHandler(process));
 
         _unitOfWork.Dispatcher = new DomainEventDispatcher(services);
         _dispatcher = new CommandDispatcher(services, Pipelines.ForCommands(services));
@@ -64,8 +66,7 @@ public class UseCaseFlowTests
 
         _journal.Entries.TakeLast(2).Should().Equal("publish OrderSubmittedIntegrationEvent", "commit");
         var published = _publisher.Published.OfType<OrderSubmittedIntegrationEvent>().Should().ContainSingle().Subject;
-        published.Lines.Should().Equal(new OrderSubmittedLine("SKU-FLOW", 2));
-        published.TotalAmount.Should().Be(80m);
+        published.Lines.Should().Equal(new OrderedLine("SKU-FLOW", 2));
     }
 
     [Fact]

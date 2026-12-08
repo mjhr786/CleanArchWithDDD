@@ -97,7 +97,11 @@ Idempotency-Key: submit-{{orderId}}
 
 ###
 
-# Expect 200, status "Confirmed".
+# Since the Inventory phase the SAGA confirms the order by itself: a few seconds after submit (outbox -> bus -> Inventory ->
+# outbox -> bus -> Ordering) the order is "Confirmed" if the stock could be reserved (demo stock: TSHIRT-BLUE-M 50, MUG-WHITE 5,
+# BOOK-EUR 1), or "Cancelled" with a reason if it could not. GET the order first and wait for "Confirmed".
+# This manual confirm is a leftover from the Api phase: expect 409 (already confirmed) when the saga was faster.
+# See docs/07-integration/saga-and-eventual-consistency.md.
 POST {{api}}/{{orderId}}/confirm
 
 ###

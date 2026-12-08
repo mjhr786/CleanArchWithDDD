@@ -1,8 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Application depends on Domain only. No packages: no EF Core, no ASP.NET, no DI container. -->
+  <!--
+    Application depends on Domain and on the two shared projects (the published language and the messaging abstraction).
+    No packages: no EF Core, no ASP.NET, no DI container. It never references another bounded context.
+  -->
   <ItemGroup>
     <ProjectReference Include="..\Ordering.Domain\Ordering.Domain.csproj" />
+    <ProjectReference Include="..\Shared.Contracts\Shared.Contracts.csproj" />
+    <ProjectReference Include="..\Shared.Messaging\Shared.Messaging.csproj" />
   </ItemGroup>
 
 </Project>

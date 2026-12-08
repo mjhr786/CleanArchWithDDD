@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Inventory.Infrastructure.Persistence;
 using Ordering.Application.Abstractions;
 using Ordering.Application.Messaging;
 using Ordering.Domain.Orders.Events;
@@ -28,9 +29,13 @@ public sealed class OrderingApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
 
+    // Inventory is hosted in the same process, so it needs a database too: its own in-memory one (never the Ordering connection).
+    private readonly SqliteConnection _inventoryConnection = new("Data Source=:memory:");
+
     public OrderingApiFactory()
     {
         _connection.Open();
+        _inventoryConnection.Open();
     }
 
     public TestClock Clock { get; } = new();
@@ -43,6 +48,11 @@ public sealed class OrderingApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Outbox:RunProcessor", "false");
+
+        // Nothing in the background: these tests drive the API, not the messaging flow (tests/Integration.Tests does that).
+        builder.UseSetting("Inventory:Outbox:RunProcessor", "false");
+        builder.UseSetting("Messaging:RunPump", "false");
+        builder.UseSetting("Fulfillment:RunTimeoutJob", "false");
 
         builder.ConfigureServices(services =>
         {
@@ -59,6 +69,16 @@ public sealed class OrderingApiFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<OrderingDbContext>(options => options.UseSqlite(_connection));
 
+            foreach (var registration in services
+                         .Where(descriptor => descriptor.ServiceType.IsGenericType
+                             && descriptor.ServiceType.GenericTypeArguments.Contains(typeof(InventoryDbContext)))
+                         .ToList())
+            {
+                services.Remove(registration);
+            }
+
+            services.AddDbContext<InventoryDbContext>(options => options.UseSqlite(_inventoryConnection));
+
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
 
@@ -74,6 +94,7 @@ public sealed class OrderingApiFactory : WebApplicationFactory<Program>
         var host = base.CreateHost(builder);
         using var scope = host.Services.CreateScope();
         scope.ServiceProvider.GetRequiredService<OrderingDbContext>().Database.EnsureCreated();
+        scope.ServiceProvider.GetRequiredService<InventoryDbContext>().Database.EnsureCreated();
         return host;
     }
 
@@ -96,6 +117,7 @@ public sealed class OrderingApiFactory : WebApplicationFactory<Program>
         if (disposing)
         {
             _connection.Dispose();
+            _inventoryConnection.Dispose();
         }
 
         base.Dispose(disposing);

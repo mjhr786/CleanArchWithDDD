@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Ordering.Application.IntegrationEvents;
+using Shared.Contracts;
+using Shared.Contracts.Ordering;
+using Shared.Messaging;
 using Ordering.Application.Messaging;
 using Ordering.Application.Orders.Commands;
 using Ordering.Domain.Orders;
@@ -120,22 +122,29 @@ public class OutboxTests
     }
 
     // ---- delivery -------------------------------------------------------------------------------------------------
+    // The outbox processor's job ends when the message is ON THE BUS. What consumers do with it (inbox, retries, dead letters)
+    // is tested where the consumers are: tests/Integration.Tests.
+
+    private static Action<IServiceCollection> Consumer(Func<OrderSubmittedIntegrationEvent, Task> onEvent) =>
+        services => services.AddSingleton(MessageSubscription.For<OrderSubmittedIntegrationEvent>("test-consumer", (e, _) => onEvent(e)));
 
     [Fact]
-    public async Task The_processor_delivers_a_message_once_and_marks_it_processed()
+    public async Task The_processor_puts_a_message_on_the_bus_once_and_marks_it_processed()
     {
-        await using var host = await OrderingTestHost.CreateAsync();
-        var seen = new List<IIntegrationEvent>();
-        host.Bus.Subscribe("inventory", (e, _) =>
+        var seen = new List<IntegrationEvent>();
+        await using var host = await OrderingTestHost.CreateAsync(Consumer(e =>
         {
             seen.Add(e);
             return Task.CompletedTask;
-        });
+        }));
         await SubmitAsync(host, await ReadyDraftAsync(host));
         host.Clock.Advance(TimeSpan.FromMinutes(1));
 
         (await host.Processor.ProcessOnceAsync(CancellationToken.None)).Should().Be(1);
 
+        seen.Should().BeEmpty("the bus delivers asynchronously: publishing only enqueues");
+        host.Bus.Published.Should().ContainSingle();
+        await host.Bus.DrainAsync();
         seen.Should().ContainSingle().Which.Should().BeOfType<OrderSubmittedIntegrationEvent>();
         var row = (await OutboxRowsAsync(host)).Single();
         row.ProcessedOn.Should().Be(host.Clock.UtcNow);
@@ -143,35 +152,22 @@ public class OutboxTests
     }
 
     [Fact]
-    public async Task Running_the_processor_twice_over_the_same_message_has_the_effect_once()
+    public async Task Running_the_processor_twice_over_the_same_message_publishes_it_once()
     {
         await using var host = await OrderingTestHost.CreateAsync();
-        var effects = 0;
-        host.Bus.Subscribe("inventory", (_, _) =>
-        {
-            effects++;
-            return Task.CompletedTask;
-        });
         await SubmitAsync(host, await ReadyDraftAsync(host));
 
         await host.Processor.ProcessOnceAsync(CancellationToken.None);
         var secondRun = await host.Processor.ProcessOnceAsync(CancellationToken.None);
 
         secondRun.Should().Be(0, "a processed message is not picked up again");
-        effects.Should().Be(1);
-        host.Bus.Delivered.Should().HaveCount(1);
+        host.Bus.Published.Should().HaveCount(1);
     }
 
     [Fact]
-    public async Task A_message_delivered_twice_because_of_a_crash_before_it_was_marked_processed_is_deduplicated_by_the_consumer()
+    public async Task A_crash_before_the_message_was_marked_processed_publishes_it_again_which_is_why_consumers_need_an_inbox()
     {
         await using var host = await OrderingTestHost.CreateAsync();
-        var effects = 0;
-        host.Bus.Subscribe("inventory", (_, _) =>
-        {
-            effects++;
-            return Task.CompletedTask;
-        });
         await SubmitAsync(host, await ReadyDraftAsync(host));
         await host.Processor.ProcessOnceAsync(CancellationToken.None);
 
@@ -184,21 +180,19 @@ public class OutboxTests
 
         await host.Processor.ProcessOnceAsync(CancellationToken.None);
 
-        host.Bus.Delivered.Should().HaveCount(2, "at-least-once delivery really did deliver twice");
-        effects.Should().Be(1, "the idempotent consumer ignored the repeat EventId");
+        host.Bus.Published.Should().HaveCount(2, "at-least-once delivery really did deliver twice");
+        host.Bus.Published.Select(e => e.EventId).Distinct().Should().HaveCount(1, "the SAME event id both times, so an inbox can recognise the repeat");
     }
 
     [Fact]
-    public async Task A_message_that_keeps_failing_becomes_a_poison_message_that_is_skipped_and_does_not_block_the_next_one()
+    public async Task A_message_the_bus_keeps_refusing_becomes_a_poison_message_that_is_skipped_and_does_not_block_the_next_one()
     {
-        await using var host = await OrderingTestHost.CreateAsync(outbox: new OutboxProcessorOptions { MaxRetries = 2, BatchSize = 10 });
-        var healthy = 0;
-        host.Bus.Subscribe("flaky", (e, _) =>
-            e is OrderSubmittedIntegrationEvent submitted && submitted.TotalAmount > 1000m
-                ? throw new InvalidOperationException("consumer rejected it")
-                : Task.FromResult(healthy++));
+        var refusingBus = new RefusingBus();
+        await using var host = await OrderingTestHost.CreateAsync(
+            services => services.AddSingleton<IIntegrationEventBus>(refusingBus),
+            outbox: new OutboxProcessorOptions { MaxRetries = 2, BatchSize = 10 });
 
-        // First message: poison (a big order the consumer always rejects). Second: fine.
+        // First message: poison (a big order the broker always refuses). Second: fine.
         var bigOrder = await ReadyDraftAsync(host);
         await using (var scope = host.NewScope())
         {
@@ -216,28 +210,47 @@ public class OutboxTests
         var third = await host.Processor.ProcessOnceAsync(CancellationToken.None);
 
         third.Should().Be(0, "the poison message is skipped; nothing else is waiting");
-        healthy.Should().Be(1, "the healthy message behind the poison one was delivered");
+        refusingBus.Accepted.Should().Be(1, "the healthy message behind the poison one was delivered");
         var rows = await OutboxRowsAsync(host);
         var poison = rows.Single(row => row.ProcessedOn is null);
         poison.RetryCount.Should().Be(2);
-        poison.Error.Should().Be("consumer rejected it");
+        poison.Error.Should().Be("broker refused it");
         rows.Count(row => row.ProcessedOn is not null).Should().Be(1);
     }
 
     [Fact]
-    public void Every_integration_event_in_the_application_is_registered_in_the_type_registry()
+    public void Every_integration_event_Ordering_publishes_is_registered_in_the_type_registry()
     {
         var registry = OutboxTypeRegistry.CreateDefault();
-        var integrationEvents = typeof(IIntegrationEvent).Assembly.GetTypes()
-            .Where(type => type is { IsClass: true, IsAbstract: false } && typeof(IIntegrationEvent).IsAssignableFrom(type));
+        var ownEvents = typeof(IntegrationEvent).Assembly.GetTypes()
+            .Where(type => type is { IsClass: true, IsAbstract: false }
+                && typeof(IntegrationEvent).IsAssignableFrom(type)
+                && type.Namespace == "Shared.Contracts.Ordering");
 
-        foreach (var type in integrationEvents)
+        ownEvents.Should().NotBeEmpty();
+        foreach (var type in ownEvents)
         {
-            var sample = (IIntegrationEvent)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
+            var sample = (IntegrationEvent)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
             var act = () => registry.ToMessage(sample);
             act.Should().NotThrow($"{type.Name} must be registered, or publishing it fails at run time");
         }
+    }
 
+    /// <summary>A broker that is up but refuses orders of more than 50 units: those messages can never be delivered.</summary>
+    private sealed class RefusingBus : IIntegrationEventBus
+    {
+        public int Accepted { get; private set; }
+
+        public Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken)
+        {
+            if (integrationEvent is OrderSubmittedIntegrationEvent submitted && submitted.Lines.Any(line => line.Quantity > 50))
+            {
+                throw new InvalidOperationException("broker refused it");
+            }
+
+            Accepted++;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class ExplodingHandler : IDomainEventHandler<OrderSubmitted>

@@ -5,6 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Ordering.Application.Abstractions;
+using Ordering.Application.Fulfillment;
+using Ordering.Infrastructure.Messaging;
+using Ordering.Infrastructure.Persistence.Fulfillment;
+using Ordering.Infrastructure.Persistence.Inbox;
+using Shared.Messaging;
 using Ordering.Domain.Customers;
 using Ordering.Domain.Orders;
 using Ordering.Infrastructure.AntiCorruption;
@@ -60,6 +65,18 @@ public static class DependencyInjection
 
         services.AddOrderingCatalogAdapter();
 
+        services.AddOrderingFulfillment(
+            new FulfillmentOptions
+            {
+                ReservationTimeout = ReadTimeSpan(configuration, "Fulfillment:ReservationTimeout", TimeSpan.FromMinutes(2)),
+                TimeoutBatchSize = ReadInt(configuration, "Fulfillment:TimeoutBatchSize", 50),
+            },
+            new FulfillmentTimeoutOptions
+            {
+                CheckInterval = ReadTimeSpan(configuration, "Fulfillment:CheckInterval", TimeSpan.FromSeconds(30)),
+                RunJob = ReadBool(configuration, "Fulfillment:RunTimeoutJob", true),
+            });
+
         services.AddSingleton(new OutboxHealthOptions
         {
             DegradedAfter = ReadTimeSpan(configuration, "Outbox:DegradedAfter", TimeSpan.FromMinutes(1)),
@@ -98,7 +115,10 @@ public static class DependencyInjection
 
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<EfInbox>();
+        services.AddScoped<IInbox>(provider => provider.GetRequiredService<EfInbox>());
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+        services.AddScoped<IOrderFulfillmentStates, OrderFulfillmentStateRepository>();
         services.AddScoped<IOrderReadRepository, OrderReadRepository>();
         services.AddScoped<IDatabaseProbe, DatabaseProbe>();
         services.TryAddSingleton(new IdempotencyOptions());
@@ -109,14 +129,33 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>The outbox DELIVERY side: the bus and the single-instance poller.</summary>
+    /// <summary>
+    /// The saga's settings, its timeout job, and Ordering's subscriptions to the bus. The bus ITSELF
+    /// (<see cref="IIntegrationEventBus"/>) is registered by the composition root: Ordering only says what it listens to.
+    /// </summary>
+    public static IServiceCollection AddOrderingFulfillment(
+        this IServiceCollection services,
+        FulfillmentOptions options,
+        FulfillmentTimeoutOptions timeoutOptions)
+    {
+        services.AddSingleton(options);
+        services.AddSingleton(timeoutOptions);
+        services.AddSingleton<FulfillmentTimeoutService>();
+        if (timeoutOptions.RunJob)
+        {
+            services.AddHostedService(provider => provider.GetRequiredService<FulfillmentTimeoutService>());
+        }
+
+        OrderingMessageSubscriptions.Register(services);
+        return services;
+    }
+
+    /// <summary>The outbox DELIVERY side: the single-instance poller that hands rows to the shared bus.</summary>
     public static IServiceCollection AddOrderingOutbox(this IServiceCollection services, OutboxProcessorOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
         services.AddSingleton(options);
-        services.AddSingleton<InMemoryIntegrationEventBus>();
-        services.AddSingleton<IIntegrationEventBus>(serviceProvider => serviceProvider.GetRequiredService<InMemoryIntegrationEventBus>());
         services.AddSingleton<OutboxProcessor>();
         if (options.RunProcessor)
         {

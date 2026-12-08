@@ -12,6 +12,14 @@ internal static class ProductionAssemblies
     public static readonly Assembly Infrastructure = typeof(PersistenceOptions).Assembly;
     public static readonly Assembly Api = typeof(Program).Assembly;
 
+    public static readonly Assembly InventoryDomain = typeof(Inventory.Domain.Stock.StockItem).Assembly;
+    public static readonly Assembly InventoryApplication = typeof(Inventory.Application.Messaging.CommandDispatcher).Assembly;
+    public static readonly Assembly InventoryInfrastructure = typeof(Inventory.Infrastructure.InventoryPersistenceOptions).Assembly;
+    public static readonly Assembly Contracts = typeof(Shared.Contracts.IntegrationEvent).Assembly;
+    public static readonly Assembly Messaging = typeof(Shared.Messaging.IIntegrationEventBus).Assembly;
+
+    public const string InventorySqliteSpecificNamespace = "Inventory.Infrastructure.Persistence.SqliteSpecific";
+
     public const string DomainNamespace = "Ordering.Domain";
     public const string ApplicationNamespace = "Ordering.Application";
     public const string InfrastructureNamespace = "Ordering.Infrastructure";

@@ -30,6 +30,10 @@ internal static class ErrorHttpMapping
         ["ProductNotFound"] = new(StatusCodes.Status422UnprocessableEntity, "Unknown product"),
         ["ConcurrencyConflict"] = new(StatusCodes.Status409Conflict, "Concurrent modification"),
 
+        // Cannot come from an HTTP request today (only the message consumers meet the inbox), but every ApplicationErrors code
+        // must be mapped (a test enforces it), so an HTTP path added later cannot leak a 500 UnmappedError.
+        ["DuplicateMessage"] = new(StatusCodes.Status409Conflict, "Message already handled"),
+
         // Domain: conflicts with the current state of the aggregate (it would be fine in another state).
         ["InvalidStateTransition"] = new(StatusCodes.Status409Conflict, Conflict),
         ["OrderNotEditable"] = new(StatusCodes.Status409Conflict, Conflict),

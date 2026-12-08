@@ -1,5 +1,6 @@
 using Ordering.Application.Errors;
-using Ordering.Application.IntegrationEvents;
+using Ordering.Application.Fulfillment;
+using Shared.Contracts.Ordering;
 using Ordering.Application.Orders.Dtos;
 using Ordering.Application.Orders.EventHandlers;
 using Ordering.Application.Orders.Queries;
@@ -63,6 +64,9 @@ public class QueryAndEventHandlerTests
         result.Value.Items.Should().BeEmpty();
     }
 
+    private static OrderFulfillmentProcess NewProcess(RecordingPublisher publisher) =>
+        new(new InMemoryFulfillmentStates(), new InMemoryOrderRepository(), publisher, new FixedClock());
+
     // ---- Domain event handlers: translate and publish ----------------------------------------------------------
 
     [Fact]
@@ -78,16 +82,14 @@ public class QueryAndEventHandlerTests
             Money.Create(70m, Currency.Eur).Value,
             FixedClock.DefaultNow);
 
-        await new OrderSubmittedEventHandler(publisher).HandleAsync(domainEvent, CancellationToken.None);
+        await new OrderSubmittedEventHandler(NewProcess(publisher)).HandleAsync(domainEvent, CancellationToken.None);
 
         var published = publisher.Published.Should().ContainSingle().Subject.Should().BeOfType<OrderSubmittedIntegrationEvent>().Subject;
         published.OrderId.Should().Be(orderId.Value);
-        published.CustomerId.Should().Be(customerId.Value);
-        published.TotalAmount.Should().Be(70m);
-        published.Currency.Should().Be("EUR");
-        published.OccurredAt.Should().Be(FixedClock.DefaultNow);
+        published.OccurredOn.Should().Be(FixedClock.DefaultNow);
         published.EventId.Should().NotBeEmpty();
-        published.Lines.Should().Equal(new OrderSubmittedLine("SKU-1", 2), new OrderSubmittedLine("SKU-2", 5));
+        published.CorrelationId.Should().NotBeEmpty();
+        published.Lines.Should().Equal(new OrderedLine("SKU-1", 2), new OrderedLine("SKU-2", 5));
     }
 
     [Fact]
@@ -96,11 +98,11 @@ public class QueryAndEventHandlerTests
         var publisher = new RecordingPublisher();
         var orderId = OrderId.New();
 
-        await new OrderCancelledEventHandler(publisher)
+        await new OrderCancelledEventHandler(NewProcess(publisher))
             .HandleAsync(new OrderCancelled(orderId, "OutOfStock", FixedClock.DefaultNow), CancellationToken.None);
 
         publisher.Published.Should().ContainSingle().Which.Should().BeEquivalentTo(
-            new { OrderId = orderId.Value, Reason = "OutOfStock", OccurredAt = FixedClock.DefaultNow },
+            new { OrderId = orderId.Value, Reason = "OutOfStock", OccurredOn = FixedClock.DefaultNow },
             options => options.ExcludingMissingMembers());
     }
 }

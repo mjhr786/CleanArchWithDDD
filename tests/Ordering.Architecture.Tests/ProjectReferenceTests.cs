@@ -12,9 +12,15 @@ public class ProjectReferenceTests
     public static TheoryData<string, string[], string[]> Expected => new()
     {
         { "Ordering.Domain", [], [] },
-        { "Ordering.Application", ["Ordering.Domain"], [] },
-        { "Ordering.Infrastructure", ["Ordering.Application", "Ordering.Domain"], ["Microsoft.EntityFrameworkCore.Sqlite", "Microsoft.Extensions.Diagnostics.HealthChecks", "Microsoft.Extensions.Hosting.Abstractions"] },
-        { "Ordering.Api", ["Ordering.Application", "Ordering.Domain", "Ordering.Infrastructure"], ["Asp.Versioning.Http", "Microsoft.AspNetCore.OpenApi"] },
+        { "Ordering.Application", ["Ordering.Domain", "Shared.Contracts", "Shared.Messaging"], [] },
+        { "Ordering.Infrastructure", ["Ordering.Application", "Ordering.Domain", "Shared.Contracts", "Shared.Messaging"], ["Microsoft.EntityFrameworkCore.Sqlite", "Microsoft.Extensions.Diagnostics.HealthChecks", "Microsoft.Extensions.Hosting.Abstractions"] },
+        { "Inventory.Domain", [], [] },
+        { "Inventory.Application", ["Inventory.Domain", "Shared.Contracts", "Shared.Messaging"], [] },
+        { "Inventory.Infrastructure", ["Inventory.Application", "Inventory.Domain", "Shared.Contracts", "Shared.Messaging"], ["Microsoft.EntityFrameworkCore.Sqlite", "Microsoft.Extensions.Hosting.Abstractions"] },
+        { "Shared.Contracts", [], [] },
+        { "Shared.Messaging", ["Shared.Contracts"], [] },
+        // The composition root is the ONE place that knows both contexts (docs/07-integration/bounded-context-integration.md).
+        { "Ordering.Api", ["Inventory.Application", "Inventory.Infrastructure", "Ordering.Application", "Ordering.Domain", "Ordering.Infrastructure", "Shared.Contracts", "Shared.Messaging"], ["Asp.Versioning.Http", "Microsoft.AspNetCore.OpenApi"] },
     };
 
     [Theory]

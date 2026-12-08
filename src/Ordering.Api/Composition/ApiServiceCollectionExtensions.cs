@@ -6,6 +6,8 @@ using Ordering.Api.Endpoints;
 using Ordering.Api.Http;
 using Ordering.Api.Observability;
 using Ordering.Infrastructure;
+using Inventory.Infrastructure;
+using Inventory.Infrastructure.Seeding;
 using Ordering.Infrastructure.Seeding;
 
 namespace Ordering.Api.Composition;
@@ -55,7 +57,7 @@ public static class ApiServiceCollectionExtensions
         // Readiness: "should traffic be sent here?" Database reachable and the outbox keeping up.
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
-            Predicate = check => check.Tags.Contains(DependencyInjection.ReadyTag),
+            Predicate = check => check.Tags.Contains(Ordering.Infrastructure.DependencyInjection.ReadyTag),
             ResponseWriter = (http, report) => HealthResponseWriter.WriteAsync(http, report),
         });
 
@@ -81,6 +83,17 @@ public static class ApiServiceCollectionExtensions
         if (app.Configuration.GetValue<bool>(PersistenceOptions.SeedDemoDataKey))
         {
             await DemoDataSeeder.SeedAsync(app.Services);
+        }
+
+        // Inventory has its OWN database and its own switches: two files, two schemas, two seeds.
+        if (app.Configuration.GetValue<bool>(InventoryPersistenceOptions.ApplyOnStartupKey))
+        {
+            await app.Services.InitializeInventoryDatabaseAsync();
+        }
+
+        if (app.Configuration.GetValue<bool>(InventoryPersistenceOptions.SeedDemoDataKey))
+        {
+            await InventoryDemoDataSeeder.SeedAsync(app.Services);
         }
     }
 }

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The PUBLISHED LANGUAGE between bounded contexts. No ProjectReference, no PackageReference: if this project could see a
+    domain type, a domain type would leak across the boundary. Enforced by ModularMonolithTests (records and enums only).
+  -->
+
+</Project>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The messaging ABSTRACTION plus an in-memory implementation. Depends only on the published language (Shared.Contracts).
+    No packages: System.Threading.Channels is part of the .NET base class library.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Shared.Contracts\Shared.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

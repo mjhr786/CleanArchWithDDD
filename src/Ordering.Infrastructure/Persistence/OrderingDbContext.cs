@@ -1,11 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Ordering.Application.Abstractions;
+using Ordering.Application.Fulfillment;
 using Ordering.Application.Messaging;
 using Ordering.Domain.Abstractions;
 using Ordering.Domain.Customers;
 using Ordering.Domain.Orders;
 using Ordering.Infrastructure.Persistence.Configurations;
 using Ordering.Infrastructure.Persistence.Idempotency;
+using Ordering.Infrastructure.Persistence.Inbox;
 using Ordering.Infrastructure.Persistence.Outbox;
 using Ordering.Infrastructure.Persistence.SqliteSpecific;
 
@@ -35,6 +37,10 @@ public sealed class OrderingDbContext(
     public DbSet<Customer> Customers => Set<Customer>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+
+    public DbSet<OrderFulfillmentState> FulfillmentStates => Set<OrderFulfillmentState>();
 
     public DbSet<IdempotencyRecord> IdempotencyKeys => Set<IdempotencyRecord>();
 

@@ -61,4 +61,31 @@ internal static class ForbiddenDependencies
         "Ordering.Application.Abstractions",
         .. SqliteDriver,
     ];
+
+    /// <summary>Inventory's Domain: nothing outside itself, and in particular neither Ordering nor the messaging/contract projects.</summary>
+    public static readonly string[] ForInventoryDomain =
+    [
+        "Inventory.Application",
+        "Inventory.Infrastructure",
+        "Ordering",
+        "Shared",
+        EfCore,
+        AspNetCore,
+        .. SqliteDriver,
+    ];
+
+    public static readonly string[] ForInventoryApplication =
+    [
+        "Inventory.Infrastructure",
+        "Ordering",
+        EfCore,
+        AspNetCore,
+        .. SqliteDriver,
+    ];
+
+    public static readonly string[] ForInventoryInfrastructure =
+    [
+        "Ordering",
+        AspNetCore,
+    ];
 }

@@ -1,5 +1,4 @@
 using Ordering.Application.Messaging;
-using Ordering.Application.IntegrationEvents;
 using Ordering.Domain.Orders;
 using Ordering.Domain.Results;
 using Ordering.Domain.Shared;
@@ -15,7 +14,8 @@ public sealed record BadOrderDto(Guid Id, Money Total, IReadOnlyList<OrderId> Re
 public sealed record BadCommand(OrderId OrderId) : ICommand<Guid>;
 
 /// <summary>An integration event that publishes a domain value object to other contexts.</summary>
-public sealed record BadIntegrationEvent(Guid EventId, DateTimeOffset OccurredAt, Sku Sku) : IIntegrationEvent;
+public sealed record BadIntegrationEvent(Guid EventId, Guid CorrelationId, DateTimeOffset OccurredOn, Sku Sku)
+    : Shared.Contracts.IntegrationEvent(EventId, CorrelationId, OccurredOn);
 
 public sealed record BadQuery(Guid Id) : IQuery<string>;
 

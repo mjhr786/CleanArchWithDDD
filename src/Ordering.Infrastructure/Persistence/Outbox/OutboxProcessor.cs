@@ -3,11 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Ordering.Application.Abstractions;
+using Shared.Messaging;
 
 namespace Ordering.Infrastructure.Persistence.Outbox;
 
 /// <summary>
-/// Delivers outbox rows to the <see cref="IIntegrationEventBus"/>, oldest first, and marks them processed.
+/// Delivers outbox rows to the <see cref="Shared.Messaging.IIntegrationEventBus"/>, oldest first, and marks them processed.
 /// <list type="bullet">
 /// <item><b>At least once.</b> Delivery happens first, "processed" is saved second. A crash between the two redelivers the
 /// message; consumers deduplicate by EventId.</item>

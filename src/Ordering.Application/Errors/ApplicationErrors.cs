@@ -20,6 +20,12 @@ public static class ApplicationErrors
     /// </summary>
     public static readonly Error ConcurrencyConflict = new("ConcurrencyConflict", "The data was changed by someone else. Reload and try again.");
 
+    /// <summary>
+    /// The inbox already holds this message id: another consumer handled it between our check and our commit (the unique
+    /// constraint caught the race). The caller treats it as "already done", not as a failure to retry.
+    /// </summary>
+    public static readonly Error DuplicateMessage = new("DuplicateMessage", "This message was already handled.");
+
     public const string ValidationFailedCode = "ValidationFailed";
 
     /// <summary>

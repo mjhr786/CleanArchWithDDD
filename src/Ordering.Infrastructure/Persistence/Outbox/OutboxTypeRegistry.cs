@@ -1,5 +1,7 @@
 using System.Text.Json;
-using Ordering.Application.IntegrationEvents;
+using System.Text.Json.Serialization;
+using Shared.Contracts;
+using Shared.Contracts.Ordering;
 
 namespace Ordering.Infrastructure.Persistence.Outbox;
 
@@ -10,23 +12,27 @@ namespace Ordering.Infrastructure.Persistence.Outbox;
 /// </summary>
 public sealed class OutboxTypeRegistry
 {
+    /// <summary>Enums are written by NAME: the number of an enum member is an implementation detail that must never reach a stored message.</summary>
+    private static readonly JsonSerializerOptions JsonOptions = new() { Converters = { new JsonStringEnumConverter() } };
+
     private readonly Dictionary<string, Type> _byName = [];
     private readonly Dictionary<Type, string> _byType = [];
 
     public static OutboxTypeRegistry CreateDefault() =>
+        // Only the events THIS context produces: Ordering never writes a message that Inventory owns.
         new OutboxTypeRegistry()
             .Register<OrderSubmittedIntegrationEvent>("OrderSubmitted.v1")
             .Register<OrderCancelledIntegrationEvent>("OrderCancelled.v1");
 
     public OutboxTypeRegistry Register<TEvent>(string name)
-        where TEvent : IIntegrationEvent
+        where TEvent : IntegrationEvent
     {
         _byName.Add(name, typeof(TEvent));
         _byType.Add(typeof(TEvent), name);
         return this;
     }
 
-    public OutboxMessage ToMessage(IIntegrationEvent integrationEvent)
+    public OutboxMessage ToMessage(IntegrationEvent integrationEvent)
     {
         ArgumentNullException.ThrowIfNull(integrationEvent);
 
@@ -38,13 +44,13 @@ public sealed class OutboxTypeRegistry
         return new OutboxMessage
         {
             Id = integrationEvent.EventId,
-            OccurredOn = integrationEvent.OccurredAt,
+            OccurredOn = integrationEvent.OccurredOn,
             Type = name,
-            Payload = JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType()),
+            Payload = JsonSerializer.Serialize(integrationEvent, integrationEvent.GetType(), JsonOptions),
         };
     }
 
-    public IIntegrationEvent ToEvent(OutboxMessage message)
+    public IntegrationEvent ToEvent(OutboxMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
 
@@ -53,7 +59,7 @@ public sealed class OutboxTypeRegistry
             throw new InvalidOperationException($"Unknown outbox message type '{message.Type}'.");
         }
 
-        return (IIntegrationEvent)(JsonSerializer.Deserialize(message.Payload, type)
+        return (IntegrationEvent)(JsonSerializer.Deserialize(message.Payload, type, JsonOptions)
             ?? throw new InvalidOperationException($"Outbox message {message.Id} has an empty payload."));
     }
 }

@@ -4,8 +4,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Ordering.Api.Composition;
 using Ordering.Application.Abstractions;
+using Ordering.Infrastructure.Messaging;
 using Ordering.Infrastructure.Persistence;
 using Ordering.Infrastructure.Persistence.Outbox;
+using Shared.Messaging;
 
 namespace Ordering.Infrastructure.IntegrationTests.Support;
 
@@ -30,7 +32,7 @@ public sealed class OrderingTestHost : IAsyncDisposable
 
     public TestClock Clock { get; }
 
-    public InMemoryIntegrationEventBus Bus => Services.GetRequiredService<InMemoryIntegrationEventBus>();
+    public InMemoryMessageBus Bus => Services.GetRequiredService<InMemoryMessageBus>();
 
     public OutboxProcessor Processor => Services.GetRequiredService<OutboxProcessor>();
 
@@ -49,8 +51,11 @@ public sealed class OrderingTestHost : IAsyncDisposable
 
         // The real adapters; only the database provider differs from production (one shared in-memory connection).
         services.AddOrderingPersistence((_, options) => options.UseSqlite(connection));
+        services.AddSingleton<InMemoryMessageBus>();
+        services.AddSingleton<IIntegrationEventBus>(provider => provider.GetRequiredService<InMemoryMessageBus>());
         services.AddOrderingOutbox(outbox ?? new OutboxProcessorOptions { MaxRetries = 3 });
         services.AddOrderingCatalogAdapter();
+        services.AddOrderingFulfillment(new Ordering.Application.Fulfillment.FulfillmentOptions(), new FulfillmentTimeoutOptions { RunJob = false });
         services.AddApplication();
         configureServices?.Invoke(services);
 

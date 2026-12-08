@@ -1,5 +1,5 @@
 using Ordering.Application.Abstractions;
-using Ordering.Application.IntegrationEvents;
+using Shared.Contracts;
 
 namespace Ordering.Infrastructure.Persistence.Outbox;
 
@@ -11,7 +11,7 @@ namespace Ordering.Infrastructure.Persistence.Outbox;
 /// </summary>
 public sealed class OutboxIntegrationEventPublisher(OrderingDbContext dbContext, OutboxTypeRegistry registry) : IIntegrationEventPublisher
 {
-    public Task PublishAsync(IIntegrationEvent integrationEvent, CancellationToken cancellationToken)
+    public Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         dbContext.OutboxMessages.Add(registry.ToMessage(integrationEvent));
         return Task.CompletedTask;

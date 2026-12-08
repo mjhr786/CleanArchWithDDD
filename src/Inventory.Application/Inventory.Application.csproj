@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Inventory.Application depends on Inventory.Domain and the two shared projects. No packages, no EF Core, no ASP.NET, no DI
+    container. It does not know Ordering exists: the only thing it shares with Ordering is the published language.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Inventory.Domain\Inventory.Domain.csproj" />
+    <ProjectReference Include="..\Shared.Contracts\Shared.Contracts.csproj" />
+    <ProjectReference Include="..\Shared.Messaging\Shared.Messaging.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,5 +1,6 @@
 using Ordering.Application.Abstractions;
-using Ordering.Application.IntegrationEvents;
+using Ordering.Application.Fulfillment;
+using Shared.Contracts;
 using Ordering.Application.Messaging;
 using Ordering.Application.Orders.Dtos;
 using Ordering.Domain.Abstractions;
@@ -127,11 +128,11 @@ public sealed class FakeCatalog : ICatalogPriceProvider
 
 public sealed class RecordingPublisher(Journal? journal = null) : IIntegrationEventPublisher
 {
-    private readonly List<IIntegrationEvent> _published = [];
+    private readonly List<IntegrationEvent> _published = [];
 
-    public IReadOnlyList<IIntegrationEvent> Published => _published;
+    public List<IntegrationEvent> Published => _published;
 
-    public Task PublishAsync(IIntegrationEvent integrationEvent, CancellationToken cancellationToken)
+    public Task PublishAsync(IntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         _published.Add(integrationEvent);
         journal?.Add($"publish {integrationEvent.GetType().Name}");
@@ -232,4 +233,27 @@ public sealed class FakeServiceProvider : IServiceProvider
 
         return null;
     }
+}
+
+/// <summary>In-memory stand-in for the fulfilment-state table.</summary>
+public sealed class InMemoryFulfillmentStates : IOrderFulfillmentStates
+{
+    private readonly Dictionary<OrderId, OrderFulfillmentState> _states = [];
+
+    public IReadOnlyCollection<OrderFulfillmentState> All => _states.Values;
+
+    public Task<OrderFulfillmentState?> GetAsync(OrderId orderId, CancellationToken cancellationToken) =>
+        Task.FromResult(_states.GetValueOrDefault(orderId));
+
+    public void Add(OrderFulfillmentState state) => _states[state.Id] = state;
+
+    public Task<IReadOnlyList<OrderFulfillmentState>> ListAwaitingStartedAtOrBeforeAsync(
+        DateTimeOffset startedAtOrBefore,
+        int maxCount,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<OrderFulfillmentState>>(_states.Values
+            .Where(state => state.IsAwaitingReservation && state.StartedOn <= startedAtOrBefore)
+            .OrderBy(state => state.StartedOn)
+            .Take(maxCount)
+            .ToList());
 }

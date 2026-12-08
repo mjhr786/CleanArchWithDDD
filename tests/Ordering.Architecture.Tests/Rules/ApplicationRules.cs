@@ -1,5 +1,4 @@
 using System.Reflection;
-using Ordering.Application.IntegrationEvents;
 using Ordering.Application.Messaging;
 using Ordering.Architecture.Tests.Support;
 
@@ -40,7 +39,7 @@ internal static class ApplicationRules
     public static bool IsContractType(Type type) =>
         ImplementsOpenGeneric(type, typeof(ICommand<>))
         || ImplementsOpenGeneric(type, typeof(IQuery<>))
-        || typeof(IIntegrationEvent).IsAssignableFrom(type)
+        || typeof(Shared.Contracts.IntegrationEvent).IsAssignableFrom(type)
         || type.Name.EndsWith("Dto", StringComparison.Ordinal)
         || (type.Namespace?.EndsWith(".Dtos", StringComparison.Ordinal) ?? false);
 

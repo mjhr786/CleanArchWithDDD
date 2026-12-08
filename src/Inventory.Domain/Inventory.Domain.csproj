@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Inventory.Domain has NO dependencies: no ProjectReference, no PackageReference. It does not know Ordering exists. -->
+
+</Project>
