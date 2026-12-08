@@ -81,3 +81,7 @@ sequenceDiagram
 1. Add `ListAsync(new OrderPlacedByCustomerSpecification(customerId))` usage in a test: save three orders for one customer and one for another, then assert only three come back and **no SQL** string appears in the test. What does that tell you about the abstraction?
 2. Write a failing architecture-test fixture where a repository method returns `Task<IQueryable<Order>>`. Which line of [`InfrastructureRules`](../../tests/Ordering.Architecture.Tests/Rules/InfrastructureRules.cs) catches the `Task<...>` wrapper?
 3. Remove `.Include(order => order.Lines)` from `GetByIdAsync`. Which tests fail and what do the failures say? Then explain in one sentence why "a half-loaded aggregate" is worse than a slow one.
+
+## Related documents
+
+[ADR-0006](../08-decision-records/adr-0006-repository-interfaces-live-in-the-domain.md) · [Use cases and handlers](../04-application-layer/use-cases-and-handlers.md) · [ADR-0008](../08-decision-records/adr-0008-reads-bypass-the-aggregate.md) · [The transactional outbox](outbox-pattern.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

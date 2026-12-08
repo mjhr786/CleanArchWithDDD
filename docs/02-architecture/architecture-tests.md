@@ -149,3 +149,7 @@ Each layer of enforcement catches what the previous one cannot. The self-tests k
 - Matching namespaces when the call is really to an extension method in an unrelated namespace (the `UseSqlite` trap above).
 - Putting fixtures in a production assembly.
 - Having a rule with no negative control: nobody knows whether it can fail.
+
+## Related documents
+
+[Clean Architecture overview](clean-architecture-overview.md) · [Solution structure](solution-structure.md) · [Thin endpoints, fat domain](../06-presentation/thin-endpoints-fat-domain.md) · [Aggregates and invariants](../01-strategic-design/aggregates-and-invariants.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

@@ -182,3 +182,7 @@ The invariants we listed (INV-ORD-01 … 13) involve only data inside the order.
 - Putting rules in an application service instead of the aggregate (the aggregate then becomes a bag of data again).
 - Making the aggregate bigger "in case a rule needs it later". Add data to an aggregate only when an invariant requires it.
 - Treating Catalog's or Inventory's outlines here as design decisions. They are placeholders until their own phases.
+
+## Related documents
+
+[Event storming: Ordering (big picture)](event-storming.md) · [Ubiquitous language: Ordering](ubiquitous-language.md) · [Bounded contexts and context map](bounded-contexts-and-context-map.md) · [ADR-0004](../08-decision-records/adr-0004-outside-values-enter-as-arguments.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

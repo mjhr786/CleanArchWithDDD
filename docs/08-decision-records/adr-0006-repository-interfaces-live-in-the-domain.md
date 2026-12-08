@@ -46,3 +46,7 @@ Application code must load and store aggregates, but the Domain and Application 
 - Returning `IQueryable<Order>` from a repository, leaking the provider to callers.
 - Adding `Save()` to a repository, so each repository commits on its own and a command touching two aggregates is no longer one transaction.
 - Letting repository methods contain business rules.
+
+## Related documents
+
+[Clean Architecture overview](../02-architecture/clean-architecture-overview.md) · [ADR-0002](adr-0002-clean-architecture-solution-layout.md) · [Domain services and specifications](../03-domain-layer/domain-services-and-specifications.md) · [ADR-0007](adr-0007-explicit-dispatcher-and-decorator-pipeline.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

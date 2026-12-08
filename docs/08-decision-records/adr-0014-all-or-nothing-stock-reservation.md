@@ -50,3 +50,7 @@ An order has several lines; each line is a different SKU; each SKU is its own `S
 ## Exercise for the reader
 
 Switch to option (b): reserve each line in its own command, publish a `LineReserved` event and release the earlier lines when one fails. Which of the integration tests now needs a *wait* between steps, and what new state do you need to store so the compensation survives a crash?
+
+## Related documents
+
+[Aggregates and consistency boundaries](../03-domain-layer/aggregates-and-consistency-boundaries.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

@@ -79,13 +79,13 @@ R2 and R3 together form a two-way collaboration, but each direction is its own o
 
 Contracts use **only primitives and simple records**, never the other context's domain types. Contract versions are additive-only in this project; a real system needs a versioning policy.
 
-## How this maps onto the solution (planned)
+## How this maps onto the solution
 
-- One module per context: Ordering first; Catalog and Inventory start as in-process stand-ins that implement the *same* interfaces a real module would.
+- One module per context: Ordering first, then Inventory as a real second module; the Catalog is still only an in-process stand-in behind the same interface a real one would implement.
 - The Application layer of Ordering defines the **ports** it needs (for example, a pricing lookup), shaped by Ordering's needs. Adapters implement them in Infrastructure. This is the ACL in code.
 - Between contexts, events flow through a transactional outbox, an in-memory bus and an inbox (see [bounded-context-integration.md](../07-integration/bounded-context-integration.md)); a real system would swap the bus for a broker (hot spot H5 in [event-storming.md](event-storming.md)).
-- Each context will get its own schema/tables later; no cross-context joins, no cross-context foreign keys.
-- Dependency rule (to be enforced by an architecture test): Ordering must not reference Catalog or Inventory domain types.
+- Each context has its own database (own SQLite file, tables, outbox and inbox); no cross-context joins, no cross-context foreign keys ([multi-database-on-sqlite.md](../07-integration/multi-database-on-sqlite.md)).
+- Dependency rule, enforced by [ModularMonolithTests.cs](../../tests/Ordering.Architecture.Tests/ModularMonolithTests.cs): Ordering and Inventory never reference each other; only the contracts and messaging projects are shared.
 
 ## Decision: ACLs and published languages, no shared kernel
 
@@ -99,7 +99,7 @@ No shared kernel. Contexts communicate through **published contracts of primitiv
 A shared kernel creates lockstep releases and tempts people to use another context's types in their domain. The ACL costs a mapping class and buys independence. Because Ordering is the core subdomain, it is the context we most want protected from others' changes.
 
 ### Alternatives considered
-- **Shared kernel** (`Shared.Domain` with `Money`, `Sku`, `Product`). Less code now, high coupling later. Rejected.
+- **Shared kernel** (*Shared.Domain* with `Money`, `Sku`, `Product`). Less code now, high coupling later. Rejected.
 - **Conformist Ordering** (use Catalog's model directly). Cheapest, but Ordering would inherit Catalog's changes and its concepts of "Product".
 - **Open-host service with a rich REST API for each context.** Fine in separate deployables; unnecessary overhead inside one process.
 - **Synchronous call from Ordering to Inventory.** Rejected for the reasons in [event-storming.md](event-storming.md).
@@ -115,3 +115,7 @@ A shared kernel creates lockstep releases and tempts people to use another conte
 - Cross-context foreign keys or joins "just for reporting".
 - Treating shared identifiers (SKU) as permission to share models.
 - Assuming a modular monolith is automatically well-separated; it only stays separated if the dependencies are tested.
+
+## Related documents
+
+[Bounded-context integration: Ordering talks to Inventory](../07-integration/bounded-context-integration.md) · [Event storming: Ordering (big picture)](event-storming.md) · [Ubiquitous language: Ordering](ubiquitous-language.md) · [Domain overview: Ordering](domain-overview.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

@@ -131,3 +131,7 @@ Rules of thumb that follow:
 1. Add an **authorization** decorator that rejects a command when the acting customer is not the order's customer. Where in the list does it go: before or after validation? Write the test that proves your answer using [`TraceDecoratorFactory`](../../tests/Ordering.Application.UnitTests/Messaging/MessagingTestDoubles.cs).
 2. `ConfirmOrderCommandHandler` and `ShipOrderCommandHandler` are nearly identical. Resist the urge to merge them into a generic handler, then write down what you would lose (hint: each command is a distinct *business intention* with its own validator and, later, its own permissions).
 3. Implement the fat handler above in a scratch file and write the test for "empty order". Count the fakes you need, then compare with `SubmitOrder_on_an_empty_draft_returns_EmptyOrder_and_raises_no_event`.
+
+## Related documents
+
+[Aggregates and consistency boundaries](../03-domain-layer/aggregates-and-consistency-boundaries.md) · [Clean Architecture overview](../02-architecture/clean-architecture-overview.md) · [ADR-0004](../08-decision-records/adr-0004-outside-values-enter-as-arguments.md) · [ADR-0005](../08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

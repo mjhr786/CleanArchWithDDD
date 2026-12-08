@@ -12,7 +12,7 @@ Related: [UnitOfWorkCommandDecorator.cs](../../src/Ordering.Application/Messagin
 
 1. **Dispatch happens after the commit.** The [`UnitOfWorkCommandDecorator`](../../src/Ordering.Application/Messaging/Decorators/UnitOfWorkCommandDecorator.cs) runs the handler; if the result is a success it **dequeues** the events from the tracked aggregates (clearing them there), **commits**, then **dispatches**. A failed result commits nothing and dispatches nothing; an exception from the handler or the commit propagates and dispatches nothing.
 2. **Handler failure after commit is logged, not thrown.** `DomainEventDispatcher` catches an exception from one handler, logs it with the handler and event names, and carries on. Cancellation is not swallowed.
-3. **Integration events are separate types** in `Ordering.Application.IntegrationEvents`: primitives only, with `EventId` and `OccurredAt`. A domain-event handler maps by hand and publishes through the `IIntegrationEventPublisher` port. Handlers exist only where another context has a policy: `OrderSubmitted` (P1) and `OrderCancelled` (P4).
+3. **Integration events are separate types** in *Ordering.Application.IntegrationEvents*: primitives only, with `EventId` and `OccurredAt`. A domain-event handler maps by hand and publishes through the `IIntegrationEventPublisher` port. Handlers exist only where another context has a policy: `OrderSubmitted` (P1) and `OrderCancelled` (P4).
 4. Handlers run **in registration order, one after another**, inside the request's scope (the command's HTTP request waits for them).
 
 ## Why
@@ -51,3 +51,7 @@ Related: [UnitOfWorkCommandDecorator.cs](../../src/Ordering.Application/Messagin
 - Assuming exactly-once delivery and writing non-idempotent consumers.
 - Letting a domain-event handler decide business rules; it should translate and call.
 - Swallowing the failure *without* logging it.
+
+## Related documents
+
+[Domain events vs integration events](../04-application-layer/domain-events-vs-integration-events.md) · [Domain events](../03-domain-layer/domain-events.md) · [ADR-0010](adr-0010-domain-events-dispatched-before-commit.md) · [The transactional outbox](../05-infrastructure/outbox-pattern.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

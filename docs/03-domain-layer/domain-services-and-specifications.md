@@ -93,3 +93,7 @@ A subtle point: the same fact ("open = not shipped and not cancelled") also exis
 1. Add a `HighValueOrderSpecification(Money threshold)`. Notice what goes wrong when you write `order.Total.Amount > threshold.Amount` (`Total` is derived and nullable). How would you make it translatable? (Hint: what would a read model store?)
 2. Extend `OrderPricingPolicy` with "orders over 200 get a further 2%". Where do the tests go, and does `Order` change?
 3. Write a specification for "orders awaiting confirmation that have been Submitted for more than 24 hours". What data does `Order` lack to express it, and should you add it to `Order` or to a read model?
+
+## Related documents
+
+[Aggregates and consistency boundaries](aggregates-and-consistency-boundaries.md) · [Repositories and the unit of work](../05-infrastructure/repository-and-unit-of-work.md) · [Anemic vs rich domain model](anemic-vs-rich-domain-model.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

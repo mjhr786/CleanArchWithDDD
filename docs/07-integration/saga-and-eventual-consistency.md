@@ -132,3 +132,7 @@ For a flow with a business meaning ("an order is confirmed only once stock is re
 ## Exercise for the reader
 
 Add a second participant, `Payment`, that must authorise before the order is confirmed. Draw the new state diagram first. Does the saga wait for both replies in parallel or in sequence, and what do you release if payment fails after stock was reserved?
+
+## Related documents
+
+[ADR-0016](../08-decision-records/adr-0016-orchestrated-saga-inbox-and-timeout.md) · [ADR-0014](../08-decision-records/adr-0014-all-or-nothing-stock-reservation.md) · [Inbox and idempotent consumers](inbox-idempotency.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

@@ -98,3 +98,7 @@ Tests: [AntiCorruptionTests](../../tests/Ordering.Infrastructure.IntegrationTest
 1. The Catalog starts sending `UnitPrice` as a decimal string ("19.99") instead of `UnitPriceCents`. Change only files in `AntiCorruption/`. How many files do you touch, and do the Application tests still pass untouched?
 2. Make the ACL distinguish "unknown product" from "Catalog down". What changes in `ICatalogPriceProvider`, in `AddOrderLineCommandHandler`, and in which test?
 3. Add a field `IsBackordered` to the Catalog response. Should Ordering care? Write down, before coding, which of the three outcomes (ignore it, reject backordered items, carry a flag in `CatalogProduct`) respects Ordering's language, and why.
+
+## Related documents
+
+[Bounded contexts and context map](../01-strategic-design/bounded-contexts-and-context-map.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

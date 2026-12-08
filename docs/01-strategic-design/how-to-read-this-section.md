@@ -2,7 +2,7 @@
 
 This section contains **no tables, no controllers, no classes**. That is deliberate. In a traditional N-tier application you start from the database schema and work upwards; here we start from **business language and business rules** and work downwards. Everything in [01-strategic-design](.) is about *what the business means* before we decide *how to store it*.
 
-> Status: the code described here does not exist yet. Names written in `code font` (for example `Order.AddLine`) are **planned names**, not links. They become links when the Domain phase lands.
+> Status: this section was written *before* the code, and the code now exists. Where a name appears in `code font` it is a real member; follow the links in the later sections ([03-domain-layer](../03-domain-layer/entities-vs-value-objects.md)) to see it.
 
 ## Suggested reading order
 
@@ -49,7 +49,7 @@ That sentence becomes:
 
 - A **term** in [ubiquitous-language.md](ubiquitous-language.md): *Add line*, *Unit price (snapshot)*, *Order limit*.
 - **Numbered invariants** in [aggregates-and-invariants.md](aggregates-and-invariants.md): INV-ORD-02, 03, 04, 05, 08.
-- **One place** that enforces them: the `Order` aggregate root, through a method (planned name `Order.AddLine`). The only way to add a line is to call it, so the rules cannot be bypassed.
+- **One place** that enforces them: the `Order` aggregate root, through a method (the method [`Order.AddLine`](../../src/Ordering.Domain/Orders/Order.cs)). The only way to add a line is to call it, so the rules cannot be bypassed.
 
 ```text
 // Illustrative sketch. Real code arrives in the Domain phase.
@@ -92,3 +92,7 @@ The caller cannot set `Status`, cannot set a negative quantity, and cannot skip 
 - Starting the code before the glossary is agreed, then having five names for the same thing.
 - Treating the docs as a one-off. If code and docs disagree, one of them is a bug. Update both in the same phase.
 - Copying the *tactical* patterns (aggregates, value objects) onto simple CRUD areas that do not have real invariants. Not every table needs an aggregate.
+
+## Related documents
+
+[Ubiquitous language: Ordering](ubiquitous-language.md) · [Aggregates and invariants](aggregates-and-invariants.md) · [Entities vs value objects](../03-domain-layer/entities-vs-value-objects.md) · [Domain overview: Ordering](domain-overview.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

@@ -45,3 +45,7 @@ INV-ORD-04 says the order total never exceeds a **configurable** limit, re-check
 - Using `DateTime.Now` (local time, untestable). Use `DateTimeOffset` passed in.
 - Validating the limit in the controller or handler *instead of* the aggregate.
 - Passing the limit once at construction and forgetting it can change.
+
+## Related documents
+
+[Aggregates and invariants](../01-strategic-design/aggregates-and-invariants.md) · [Domain events](../03-domain-layer/domain-events.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

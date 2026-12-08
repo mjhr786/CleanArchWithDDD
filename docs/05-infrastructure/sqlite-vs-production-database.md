@@ -65,3 +65,7 @@ Everything in the right-hand column above, plus: pick the engine early and test 
 1. Pretend we moved to SQL Server. List the files you would delete or replace, in order, using only the "marker" comment to find them (`grep -r "PROVIDER-SPECIFIC"`). Is anything outside `SqliteSpecific` on your list, and what does that tell you about the boundary?
 2. Change `Money` to carry 3 decimal places. Which exception appears first, from which class, and why is that better than silently storing a truncated price?
 3. Run the API once in Development, change a column length in `OrderConfiguration`, and run it again. What happens to the existing database? Write the paragraph you would put in a team wiki explaining why this is not acceptable beyond a laptop.
+
+## Related documents
+
+[ADR-0001](../08-decision-records/adr-0001-sqlite-instead-of-postgres.md) · [ADR-0002](../08-decision-records/adr-0002-clean-architecture-solution-layout.md) · [Optimistic concurrency](optimistic-concurrency.md) · [The transactional outbox](outbox-pattern.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

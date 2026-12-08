@@ -89,3 +89,7 @@ Our position: take the cheap 80% (separate read port and DTOs, no aggregate load
 1. The read side needs an `OrdersByStatus` screen ("all Submitted orders, oldest first"). Which pieces do you add: a query, a validator, a handler, a read-port method, a DTO? Which do you **not** touch (hint: the `Order` aggregate)? Write the query and its validator tests, with `FakeReadRepository` from [Fakes.cs](../../tests/Ordering.Application.UnitTests/Support/Fakes.cs).
 2. Sketch, on paper, an `OrderTimeline` projection that listens to the domain events and stores one row per event. How would it behave if an event is delivered twice? What does "rebuild" mean for it?
 3. Name two features of this app where you would **refuse** to add CQRS, and why.
+
+## Related documents
+
+[Use cases and handlers](use-cases-and-handlers.md) · [ADR-0008](../08-decision-records/adr-0008-reads-bypass-the-aggregate.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

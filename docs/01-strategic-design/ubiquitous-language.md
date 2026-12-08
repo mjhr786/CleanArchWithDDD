@@ -18,7 +18,7 @@
 | **Unit price** (price snapshot) | ORD | The price of one unit **as it was when the line was added**. Does not change if Catalog changes the price. | `OrderLine.UnitPrice` |
 | **Line total** | ORD | Unit price × quantity. Derived, never stored independently. | `OrderLine.LineTotal` |
 | **Order total** | ORD | Sum of the line totals. Derived. | `Order.Total` |
-| **Order limit** | ORD | The maximum order total the store accepts. A business setting, configurable. | `OrderLimits.MaxTotal` (planned) |
+| **Order limit** | ORD | The maximum order total the store accepts. A business setting, configurable. | [`OrderLimits.MaxTotal`](../../src/Ordering.Domain/Orders/OrderLimits.cs) |
 | **SKU** | All | *Stock Keeping Unit.* The business identifier of a sellable item, the **shared key** that lets Catalog, Ordering and Inventory refer to the same thing without sharing a model. | `Sku` (value object, one per context) |
 | **Shipping address** | ORD | Where the order is to be delivered. A copy taken at submit time. | `ShippingAddress` (value object) |
 | **Start** (an order) | ORD | The act of creating a new empty draft. | `Order.StartDraft(...)` |
@@ -108,3 +108,7 @@ Some duplication (for example, a `Sku` type per context). We accept it; the dupl
 - Putting `Product` in a "shared" project because "it's the same product".
 - Using a Catalog entity inside an Order line, so a price edit changes old orders.
 - Translating terms silently in code. If Ordering calls it `UnitPrice` and Catalog calls it `Price`, the mapping lives in one explicit place (the anti-corruption layer).
+
+## Related documents
+
+[Domain services and specifications](../03-domain-layer/domain-services-and-specifications.md) · [Bounded contexts and context map](bounded-contexts-and-context-map.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

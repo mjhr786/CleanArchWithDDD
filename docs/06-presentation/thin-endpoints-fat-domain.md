@@ -135,3 +135,7 @@ Add a `GET /api/v1/orders/{orderId}/lines` endpoint that returns only the lines.
 1. Which layer needs a new query, and which existing DTO can it reuse?
 2. Write the endpoint class and its response contract. Try to import `Ordering.Domain.Orders` in it, and run the architecture tests: which test fails, and with what message?
 3. Add the route to [ordering.http](../../src/Ordering.Api/requests/ordering.http) and call it with an unknown order id. Which status do you get, and where is that decided?
+
+## Related documents
+
+[The life of one request: POST /api/v1/orders/{id}/submit](request-lifecycle.md) · [Error handling and ProblemDetails](error-handling-and-problem-details.md) · [Use cases and handlers](../04-application-layer/use-cases-and-handlers.md) · [Anemic vs rich domain model](../03-domain-layer/anemic-vs-rich-domain-model.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

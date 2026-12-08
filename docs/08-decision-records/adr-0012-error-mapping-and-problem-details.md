@@ -57,3 +57,7 @@ Every layer already reports expected failures as `Result.Failure(Error)` ([ADR-0
 ## Exercise for the reader
 
 Add a 429 "too many requests" failure for a hypothetical rate limiter. In which layer is the *decision* made, in which file does its status live, and which existing test tells you the document is out of date until you update it?
+
+## Related documents
+
+[Error handling and ProblemDetails](../06-presentation/error-handling-and-problem-details.md) · [ADR-0005](adr-0005-result-for-expected-failures-exceptions-for-bugs.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

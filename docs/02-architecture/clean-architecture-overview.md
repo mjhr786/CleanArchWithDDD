@@ -131,3 +131,7 @@ Four production projects (Domain, Application, Infrastructure, Api) with the ref
 
 ### What a real production system would add
 Cross-cutting concerns (logging, validation pipeline, authentication/authorization, transactions per use case), and API contracts versioning. None are needed for the health endpoint; each gets its own decision when it appears. (Logging, validation and transactions per use case arrived with [ADR-0007](../08-decision-records/adr-0007-explicit-dispatcher-and-decorator-pipeline.md); the transactional outbox with [outbox-pattern.md](../05-infrastructure/outbox-pattern.md).)
+
+## Related documents
+
+[ADR-0002](../08-decision-records/adr-0002-clean-architecture-solution-layout.md) · [Solution structure](solution-structure.md) · [How to read this section (for N-tier / CRUD developers)](../01-strategic-design/how-to-read-this-section.md) · [Architecture tests](architecture-tests.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

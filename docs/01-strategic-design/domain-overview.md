@@ -96,3 +96,7 @@ Classification tells us where rich domain modelling pays off. Ordering has the i
 - Giving every subdomain the same level of modelling effort.
 - Modelling a generic subdomain (payments, identity) ourselves because it feels more "complete".
 - Letting the supporting contexts' data structures leak into Ordering's model because "it is already there".
+
+## Related documents
+
+[Aggregates and invariants](aggregates-and-invariants.md) · [How to read this section (for N-tier / CRUD developers)](how-to-read-this-section.md) · [Ubiquitous language: Ordering](ubiquitous-language.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

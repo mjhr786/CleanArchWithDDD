@@ -78,8 +78,8 @@ flowchart LR
 | [`IUnitOfWork`](../../src/Ordering.Application/Abstractions/IUnitOfWork.cs) | Application | "Commit everything this request changed, atomically" (domain events are dispatched inside the save, [ADR-0010](../08-decision-records/adr-0010-domain-events-dispatched-before-commit.md)) | [`EfUnitOfWork`](../../src/Ordering.Infrastructure/Persistence/Repositories/EfUnitOfWork.cs) over [`OrderingDbContext`](../../src/Ordering.Infrastructure/Persistence/OrderingDbContext.cs) |
 | [`IClock`](../../src/Ordering.Application/Abstractions/IClock.cs) | Application | Time as an input, so tests are deterministic | [`SystemClock`](../../src/Ordering.Infrastructure/Time/SystemClock.cs) (exists) |
 | [`IOrderLimitsProvider`](../../src/Ordering.Application/Abstractions/IOrderLimitsProvider.cs) | Application | The configured value of INV-ORD-04 | [`OrderLimitsProvider`](../../src/Ordering.Infrastructure/OrderLimitsProvider.cs) (configuration) |
-| [`ICatalogPriceProvider`](../../src/Ordering.Application/Abstractions/ICatalogPriceProvider.cs) | Application | Ordering does not own prices; anti-corruption seam to Catalog | Later phase (Catalog context) |
-| [`IIntegrationEventPublisher`](../../src/Ordering.Application/Abstractions/IIntegrationEventPublisher.cs) | Application | Tell other contexts ([domain-events-vs-integration-events.md](domain-events-vs-integration-events.md)) | Later phase (outbox) |
+| [`ICatalogPriceProvider`](../../src/Ordering.Application/Abstractions/ICatalogPriceProvider.cs) | Application | Ordering does not own prices; anti-corruption seam to Catalog | [CatalogPriceProvider](../../src/Ordering.Infrastructure/AntiCorruption/CatalogPriceProvider.cs) (in-memory Catalog stand-in) |
+| [`IIntegrationEventPublisher`](../../src/Ordering.Application/Abstractions/IIntegrationEventPublisher.cs) | Application | Tell other contexts ([domain-events-vs-integration-events.md](domain-events-vs-integration-events.md)) | [OutboxIntegrationEventPublisher](../../src/Ordering.Infrastructure/Persistence/Outbox/OutboxIntegrationEventPublisher.cs) (writes the outbox row) |
 | [`IApplicationLogger`](../../src/Ordering.Application/Abstractions/IApplicationLogger.cs) | Application | Logging without a logging package | [`MicrosoftApplicationLogger`](../../src/Ordering.Api/Composition/MicrosoftApplicationLogger.cs) (exists) |
 | [`IDatabaseProbe`](../../src/Ordering.Application/Abstractions/IDatabaseProbe.cs) | Application | Health check (from the skeleton phase) | [`DatabaseProbe`](../../src/Ordering.Infrastructure/Persistence/DatabaseProbe.cs) (exists) |
 
@@ -122,3 +122,7 @@ flowchart LR
 1. Write `InMemoryIntegrationEventPublisher`, a driven adapter that stores published events in a list and exposes them. Which existing fake does it resemble? Why might you want it *outside* the test project?
 2. Add a port `INotificationSender` that e-mails the customer when an order ships. Where do the interface, the domain-event handler, and the adapter go? Which architecture rules would catch you if you put the SMTP code in the handler?
 3. Look at `IOrderLimitsProvider`. Could it have been a plain constructor parameter (`decimal maxTotal`) on the handlers instead? Argue both sides, then check what ADR-0004 says about configuration that can change while the app runs.
+
+## Related documents
+
+[ADR-0006](../08-decision-records/adr-0006-repository-interfaces-live-in-the-domain.md) · [Clean Architecture overview](../02-architecture/clean-architecture-overview.md) · [CQRS explained: what we did, what more exists, and when not to](cqrs-explained.md) · [ADR-0010](../08-decision-records/adr-0010-domain-events-dispatched-before-commit.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

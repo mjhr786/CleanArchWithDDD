@@ -69,3 +69,7 @@ It has an `OrderLineId`, and its quantity changes while it stays "the same line"
 1. Add a `Percentage` value object (0 to 100, `Create` returns a `Result`) and use it in [`OrderPricingPolicy`](../../src/Ordering.Domain/Orders/OrderPricingPolicy.cs) in place of the raw `decimal` rate. Write the equality and validation tests first.
 2. Try to make `Quantity` a `record` with a public `Value { get; init; }`. Run the tests and read which architecture rule fails and why.
 3. Decide: is `ShippingAddress` an entity or a value object if the business wants an *address book* where customers edit "Home"? (Hint: what changes about identity?)
+
+## Related documents
+
+[Aggregates and invariants](../01-strategic-design/aggregates-and-invariants.md) · [Ubiquitous language: Ordering](../01-strategic-design/ubiquitous-language.md) · [Anemic vs rich domain model](anemic-vs-rich-domain-model.md) · [Persistence ignorance and the EF Core mapping](../05-infrastructure/persistence-ignorance-and-ef-mapping.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

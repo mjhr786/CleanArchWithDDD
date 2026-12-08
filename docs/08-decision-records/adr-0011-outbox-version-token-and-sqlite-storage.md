@@ -62,3 +62,7 @@ PostgreSQL or SQL Server with native decimal and timestamp types (delete the con
 1. Add `OrderShippedIntegrationEvent`. List every file you must touch for it to reach the outbox, and which existing test fails if you forget one.
 2. Change `MaxRetries` to 1 in a test host and replay the poison-message test. Which assertion needs to change, and why?
 3. Write the paragraph that would go into a pull request proposing PostgreSQL: which classes are deleted, which added, and which tests become *more* meaningful?
+
+## Related documents
+
+[The transactional outbox](../05-infrastructure/outbox-pattern.md) · [Optimistic concurrency](../05-infrastructure/optimistic-concurrency.md) · [Persistence ignorance and the EF Core mapping](../05-infrastructure/persistence-ignorance-and-ef-mapping.md) · [SQLite here, a server database in production](../05-infrastructure/sqlite-vs-production-database.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

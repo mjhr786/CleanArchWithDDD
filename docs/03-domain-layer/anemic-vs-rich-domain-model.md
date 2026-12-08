@@ -141,3 +141,7 @@ The difference is not the amount of discipline; it's that the rich model makes t
 1. In a scratch branch, make `OrderLine.Quantity` public-settable and `Order.Lines` a `List<OrderLine>`. Run `dotnet test`: which architecture tests fail, and which *domain* tests still pass (and therefore give false comfort)?
 2. Write the anemic `OrderService.SetQuantity` for real in a scratch file and then try to make the stored `Total` stale. Now write the smallest change to our `Order` that lets someone do the same. Why is there no such change?
 3. Pick one rule from [INV-ORD-01..13](../01-strategic-design/aggregates-and-invariants.md) and list every place in an anemic system that would need to remember it.
+
+## Related documents
+
+[Aggregates and invariants](../01-strategic-design/aggregates-and-invariants.md) · [Domain overview: Ordering](../01-strategic-design/domain-overview.md) · [Persistence ignorance and the EF Core mapping](../05-infrastructure/persistence-ignorance-and-ef-mapping.md) · [Aggregates and consistency boundaries](aggregates-and-consistency-boundaries.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

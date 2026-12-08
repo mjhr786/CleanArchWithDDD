@@ -57,3 +57,7 @@ Clients retry `POST`. `POST /orders` would create a second order; `POST .../subm
 ## Exercise for the reader
 
 Per-user scoping is missing. Which three places must change to make the key `(userId, key)`: the entity, its configuration, and what else? Write the failing integration test first: two different callers use the same key for different orders, and neither may see the other's response.
+
+## Related documents
+
+[Idempotency: making a retried POST safe](../06-presentation/idempotency.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

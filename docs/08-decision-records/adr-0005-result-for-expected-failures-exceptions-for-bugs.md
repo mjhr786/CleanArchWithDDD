@@ -44,3 +44,7 @@ The method signature tells callers what can go wrong; failures are routine value
 - Returning `Result` for null arguments.
 - Changing state before the last check, then returning a failure.
 - Vague errors without stable codes.
+
+## Related documents
+
+[Result vs exceptions](../03-domain-layer/result-vs-exceptions.md) · [Aggregates and invariants](../01-strategic-design/aggregates-and-invariants.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

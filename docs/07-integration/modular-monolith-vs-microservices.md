@@ -33,9 +33,9 @@ The honest summary: **start modular, extract when a concrete pressure (scale, te
 
 ## Extraction checklist (Inventory → its own service)
 
-1. **Freeze the contract.** Version the events in `Shared.Contracts` (`.v1`), add contract tests, and publish them as a package (or split to `Inventory.Contracts`, see [ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md)).
+1. **Freeze the contract.** Version the events in `Shared.Contracts` (`.v1`), add contract tests, and publish them as a package (or split to *Inventory.Contracts*, see [ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md)).
 2. **Add a real broker adapter** implementing `IIntegrationEventBus`/subscriptions; keep the in-memory one for tests. Choose delivery guarantees (at least once, per-key ordering by order id).
-3. **Create a host project** (`Inventory.Host`) with its own `Program.cs`: it calls `AddInventoryApplication` and `AddInventoryInfrastructure` and the broker subscriptions. Move the Inventory configuration section there.
+3. **Create a host project** (*Inventory.Host*) with its own `Program.cs`: it calls `AddInventoryApplication` and `AddInventoryInfrastructure` and the broker subscriptions. Move the Inventory configuration section there.
 4. **Move the database** to the service's own server; run its migrations there; point its connection string at it. No data in Ordering's database belongs to Inventory (it never did).
 5. **Remove the references** from `Ordering.Api` to `Inventory.*`; keep only the contracts and the broker adapter.
 6. **Make the outbox processors multi-instance safe** (`SKIP LOCKED`/leases), and add an inbox cleanup job.
@@ -59,3 +59,7 @@ Network latency and loss, schema evolution under two live versions, authenticati
 ## Exercise for the reader
 
 Write the failing scenario for step 2 on paper: the broker delivers `OrderSubmitted` to two Inventory instances at once. Which two mechanisms in the code you just read prevent a double reservation, and in which order do they act?
+
+## Related documents
+
+[Bounded-context integration: Ordering talks to Inventory](bounded-context-integration.md) · [Saga and eventual consistency: submitting an order](saga-and-eventual-consistency.md) · [ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

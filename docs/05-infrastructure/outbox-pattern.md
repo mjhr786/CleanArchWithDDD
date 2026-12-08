@@ -159,3 +159,7 @@ Claiming does not remove duplicates (a lease can expire while the owner is merel
 1. Delete the line that adds the row in `OutboxIntegrationEventPublisher` and run [OutboxTests](../../tests/Ordering.Infrastructure.IntegrationTests/OutboxTests.cs). Which tests fail, and do any fail in the *Domain* or *Application* test projects? What does that say about where this guarantee lives?
 2. Write a test for the crash between "delivered" and "marked processed" that does not clear `ProcessedOn` by hand: make the **bus** throw *after* recording the delivery for the first call only. What does `RetryCount` become, and is that fair to the message?
 3. Add a `LockedUntil` column and make `ProcessOnceAsync` claim its batch with one conditional `UPDATE`. Run two processors against the same database in one test. What is the smallest number of duplicate deliveries you can prove, and why is it not zero?
+
+## Related documents
+
+[ADR-0010](../08-decision-records/adr-0010-domain-events-dispatched-before-commit.md) · [ADR-0009](../08-decision-records/adr-0009-domain-events-dispatched-after-commit.md) · [Inbox and idempotent consumers](../07-integration/inbox-idempotency.md) · [ADR-0011](../08-decision-records/adr-0011-outbox-version-token-and-sqlite-storage.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

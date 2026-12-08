@@ -72,3 +72,7 @@ A rejected call changes nothing and raises nothing. That is why every negative t
 1. Add the rule "an order may have at most 20 lines" as INV-ORD-14: write the failing test, add a `TooManyLines` error to [`OrderErrors`](../../src/Ordering.Domain/Orders/OrderErrors.cs), then make it pass in `AddLine`. Which other method must *not* be affected?
 2. Try to write a test that adds a line to a *submitted* order without going through `Order`. Why can't you? (Look at the constructor of `OrderLine`.)
 3. Explain why "a customer may have at most 3 open orders" cannot be an invariant of `Order`. Where would you enforce it, and what race condition would remain?
+
+## Related documents
+
+[Aggregates and invariants](../01-strategic-design/aggregates-and-invariants.md) · [Domain events](domain-events.md) · [Anemic vs rich domain model](anemic-vs-rich-domain-model.md) · [Domain services and specifications](domain-services-and-specifications.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

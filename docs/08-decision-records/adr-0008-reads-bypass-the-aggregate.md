@@ -48,3 +48,7 @@ Related: [IOrderReadRepository.cs](../../src/Ordering.Application/Abstractions/I
 - Returning an `Order` (or a DTO containing `Money`) from the read port.
 - Applying business rules in the read model that the domain also needs (make them a specification instead).
 - Treating "CQRS" as a mandate for two databases or a message bus.
+
+## Related documents
+
+[CQRS explained: what we did, what more exists, and when not to](../04-application-layer/cqrs-explained.md) · [ADR-0006](adr-0006-repository-interfaces-live-in-the-domain.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

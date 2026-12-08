@@ -109,3 +109,7 @@ With a database-maintained token you delete `SqliteVersionTokens` and add one li
 1. Remove the loop in `SqliteVersionTokens.Bump` that handles changed children. Which single test fails, and what real-world bug does it represent?
 2. Implement "retry once on `ConcurrencyConflict`" as a **decorator** (see [use-cases-and-handlers.md](../04-application-layer/use-cases-and-handlers.md)). Where in the pipeline order must it go, and why must it re-run the handler rather than just call `CommitAsync` again?
 3. Sketch the PostgreSQL mapping with `xmin`. Which of the three files in the table above would you delete, and which test would you keep unchanged?
+
+## Related documents
+
+[ADR-0011](../08-decision-records/adr-0011-outbox-version-token-and-sqlite-storage.md) · [SQLite here, a server database in production](sqlite-vs-production-database.md) · [ADR-0005](../08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md) · [Use cases and handlers](../04-application-layer/use-cases-and-handlers.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

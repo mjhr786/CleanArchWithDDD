@@ -69,3 +69,7 @@ The price is real (a bug fix may be needed twice); the gain is that either conte
 ## Exercise for the reader
 
 Add a `StockLow` message from Inventory to a (future) Catalog context. Which files do you add, which do you change, and which architecture test would stop you if you referenced `Inventory.Domain` from Catalog?
+
+## Related documents
+
+[Bounded contexts and context map](../01-strategic-design/bounded-contexts-and-context-map.md) · [ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md) · [The transactional outbox](../05-infrastructure/outbox-pattern.md) · [Inbox and idempotent consumers](inbox-idempotency.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

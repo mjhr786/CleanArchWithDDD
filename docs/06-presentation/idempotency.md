@@ -139,3 +139,7 @@ If the process crashes after claiming the key but before storing a response, the
 1. Run the three idempotency scenarios in [ordering.http](../../src/Ordering.Api/requests/ordering.http). Which response header tells you a body was replayed? Check the application log: how many `OrderSubmitted` outbox messages exist after the replay?
 2. In `EfIdempotencyStore.BeginAsync`, replace the "ask the table after a failed insert" logic with "check first, then insert". Which test in [IdempotencyStoreTests](../../tests/Ordering.Infrastructure.IntegrationTests/IdempotencyStoreTests.cs) still passes? Explain why it still *cannot* prove the race is closed.
 3. Move the `5xx`-not-stored rule out of the filter by storing everything. Which test in [IdempotencyTests](../../tests/Ordering.Api.IntegrationTests/IdempotencyTests.cs) fails, and what would a real client experience?
+
+## Related documents
+
+[ADR-0013](../08-decision-records/adr-0013-idempotency-keys-at-the-http-edge.md) · [The transactional outbox](../05-infrastructure/outbox-pattern.md) · [The life of one request: POST /api/v1/orders/{id}/submit](request-lifecycle.md) · [Optimistic concurrency](../05-infrastructure/optimistic-concurrency.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

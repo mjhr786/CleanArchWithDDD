@@ -53,3 +53,7 @@ The Api needs one way to run a use case, and every use case needs the same cross
 - Registering the decorators themselves as handlers in the container (our scan skips open generic types for this reason; the composition test would fail).
 - A handler that calls another handler directly, bypassing the pipeline (and its commit). Compose through the dispatcher or put shared logic in the domain.
 - Making dispatchers singletons while the unit of work is scoped.
+
+## Related documents
+
+[Use cases and handlers](../04-application-layer/use-cases-and-handlers.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

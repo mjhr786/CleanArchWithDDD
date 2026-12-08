@@ -65,3 +65,7 @@ return Result.Success();
 1. The `OrderTimeline` read model in [event-storming.md](../01-strategic-design/event-storming.md) should show *who* cancelled an order (customer, support, or the system after a failed stock reservation). Which event needs a new field, and what would you call it? Add it with a test.
 2. Write a test showing that calling `Cancel` twice raises exactly **one** `OrderCancelled`. Which code path rejects the second call, and what does it return?
 3. Sketch (on paper) how an outbox table would store `OrderSubmitted`: columns, serialization, and how a worker would mark it processed. What happens if the worker crashes after publishing but before marking?
+
+## Related documents
+
+[Event storming: Ordering (big picture)](../01-strategic-design/event-storming.md) · [ADR-0010](../08-decision-records/adr-0010-domain-events-dispatched-before-commit.md) · [ADR-0004](../08-decision-records/adr-0004-outside-values-enter-as-arguments.md) · [Clean Architecture overview](../02-architecture/clean-architecture-overview.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

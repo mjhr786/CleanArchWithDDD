@@ -142,3 +142,7 @@ The tests ([HealthTests](../../tests/Ordering.Api.IntegrationTests/HealthTests.c
 1. Start the API (`dotnet run --project src/Ordering.Api`), send a request with `X-Correlation-ID: my-test-1` that fails (an unknown order id), and find its three log lines. Which two loggers produced them, and how did the Application's line get the id without being passed it?
 2. Set `Outbox:RunProcessor` to `false` in `appsettings.Development.json`, submit an order, and poll `/health/ready` for a few minutes with `Outbox:DegradedAfter` set to `00:00:20`. When does it flip, and to what? What does the *liveness* probe say the whole time, and why is that the right answer?
 3. Add a third readiness check of your own (for example "can the process write to its data folder"). Where should the class live, and which architecture test would stop you from putting it in the Api?
+
+## Related documents
+
+[The transactional outbox](../05-infrastructure/outbox-pattern.md) · [The life of one request: POST /api/v1/orders/{id}/submit](request-lifecycle.md) · [Error handling and ProblemDetails](error-handling-and-problem-details.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

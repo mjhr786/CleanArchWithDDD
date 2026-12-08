@@ -88,3 +88,7 @@ Level 3 is not optional redundancy; it is the **only** level that is guaranteed 
 1. Add a rule "an order may hold at most 50 lines". Which level is it? (Think: who must enforce it regardless of the entry point?) Write the failing domain test first, name the error, and confirm that **no validator** needs to change.
 2. Add `CustomerId` existence as a level-2 check in `CreateDraftOrderCommandHandler` using `ICustomerRepository`. What breaks in the existing handler tests, and what does that tell you about a customer-registration use case we have not built yet?
 3. Make level 1 return structured failures: change `ApplicationErrors.ValidationFailed` so the Api could build one entry per property. What would you have to change in `Result`/`Error`, and in which layer is that a bigger decision?
+
+## Related documents
+
+[Result vs exceptions](../03-domain-layer/result-vs-exceptions.md) · [Use cases and handlers](use-cases-and-handlers.md) · [Aggregates and invariants](../01-strategic-design/aggregates-and-invariants.md) · [ADR-0005](../08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

@@ -194,3 +194,7 @@ Every `Result.Failure` reaches the client through the same two functions: [`ToHt
 2. Make `OrderSubmittedEventHandler` throw. Re-run [ProblemDetailsTests](../../tests/Ordering.Api.IntegrationTests/ProblemDetailsTests.cs) and [IdempotencyTests](../../tests/Ordering.Api.IntegrationTests/IdempotencyTests.cs). At which step does the exception originate, what does the client see, and why is the order still `Draft` afterwards?
 3. Add a fourth decorator that measures how long the commit takes. Where in [Pipelines](../../src/Ordering.Application/Messaging/Pipelines.cs) must it go to measure *only* the commit, and which existing test file shows how to prove your placement?
 4. Find the one line in the whole walkthrough where two services would disagree about "what happened" if the outbox did not exist. Which step is it, and what is written in step 20 instead?
+
+## Related documents
+
+[Idempotency: making a retried POST safe](idempotency.md) · [Observability: correlation ids, logs and health checks](observability.md) · [The transactional outbox](../05-infrastructure/outbox-pattern.md) · [Thin endpoints, fat domain](thin-endpoints-fat-domain.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

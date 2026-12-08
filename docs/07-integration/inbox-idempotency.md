@@ -67,3 +67,7 @@ Failed handling *throws* (so the transport retries) except for `DuplicateMessage
 ## Exercise for the reader
 
 Remove the unique constraint in [`InboxMessageConfiguration`](../../src/Inventory.Infrastructure/Persistence/Configurations/InboxMessageConfiguration.cs) mentally (or really). Which test would fail first, and what would the database contain afterwards?
+
+## Related documents
+
+[ADR-0016](../08-decision-records/adr-0016-orchestrated-saga-inbox-and-timeout.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

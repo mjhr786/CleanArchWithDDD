@@ -6,7 +6,7 @@ Related: [Shared.Contracts](../../src/Shared.Contracts/IntegrationEvent.cs), [Or
 
 ## Context
 
-Ordering and Inventory must exchange messages without referencing each other. The messages have to live somewhere both can see. Options: one shared project, or one contracts project per publishing context (`Ordering.Contracts`, `Inventory.Contracts`).
+Ordering and Inventory must exchange messages without referencing each other. The messages have to live somewhere both can see. Options: one shared project, or one contracts project per publishing context (*Ordering.Contracts*, *Inventory.Contracts*).
 
 ## Decision
 
@@ -42,4 +42,8 @@ Messages would be serialised in a schema format (JSON Schema/Avro/Protobuf) with
 
 ## Exercise for the reader
 
-Split `Shared.Contracts` into `Ordering.Contracts` and `Inventory.Contracts`. Which projects change their references, and which architecture-test rule has to be rewritten?
+Split `Shared.Contracts` into *Ordering.Contracts* and *Inventory.Contracts*. Which projects change their references, and which architecture-test rule has to be rewritten?
+
+## Related documents
+
+[Bounded-context integration: Ordering talks to Inventory](../07-integration/bounded-context-integration.md) · [Modular monolith versus microservices](../07-integration/modular-monolith-vs-microservices.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

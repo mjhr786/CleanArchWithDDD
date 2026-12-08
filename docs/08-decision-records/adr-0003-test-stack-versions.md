@@ -46,3 +46,7 @@ I did not read the full 8.x license text, so I treat it only as "no longer plain
 ## Resolution
 
 The owner confirmed: **keep FluentAssertions 7.x** (7.2.0, Apache-2.0). Do not upgrade to 8.x without a new decision and a licence review.
+
+## Related documents
+
+[Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

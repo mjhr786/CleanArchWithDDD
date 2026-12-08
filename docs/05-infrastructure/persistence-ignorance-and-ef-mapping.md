@@ -80,3 +80,7 @@ The goal is not purity; it is that **the Domain's rules cannot be bypassed by pe
 1. Add a `Notes` string to `Order` (Domain), with a behaviour method that sets it only on drafts. Map it **without** touching the Domain class beyond what the behaviour needs. Which file did you change in Infrastructure, and what would have happened to existing rows?
 2. Rename `_lines` to `_orderLines` in the Domain only. How many tests fail, with what message, and at what moment (compile, model build, query)? Why can the compiler not warn you, and why is "everything fails at once" the *good* outcome here?
 3. Remove `ValueGeneratedNever()` from `OrderLineConfiguration` and run the tests: nothing fails (we checked). Predict, then write the test that does fail: save a brand-new order by calling `dbContext.Update(order)` instead of `Add`. What exception do you get, and why does it say nothing about "keys"?
+
+## Related documents
+
+[SQLite here, a server database in production](sqlite-vs-production-database.md) · [ADR-0011](../08-decision-records/adr-0011-outbox-version-token-and-sqlite-storage.md) · [Clean Architecture overview](../02-architecture/clean-architecture-overview.md) · [ADR-0008](../08-decision-records/adr-0008-reads-bypass-the-aggregate.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

@@ -98,3 +98,7 @@ The handler runs **inside** the transaction, so a failure aborts the whole comma
 1. Add an integration event for `OrderShipped` that a (future) Notification context would consume. What goes in it, what must *not* go in it (hint: nothing from the shipping address), and which test names the contract?
 2. Simulate the failure: register a domain-event handler for `OrderSubmitted` that throws (see the helper in [OutboxTests](../../tests/Ordering.Infrastructure.IntegrationTests/OutboxTests.cs)). What does the caller see and what is the state of the order and of the outbox table? Then do the same thing in your head for the previous design (publish after commit) and compare.
 3. Version it: Inventory asks for the SKU's `ProductId` as well. Add it to `OrderSubmittedIntegrationEvent` without breaking an existing consumer. Why is "add a field" safe and "rename a field" not?
+
+## Related documents
+
+[Domain events](../03-domain-layer/domain-events.md) · [ADR-0010](../08-decision-records/adr-0010-domain-events-dispatched-before-commit.md) · [The transactional outbox](../05-infrastructure/outbox-pattern.md) · [ADR-0009](../08-decision-records/adr-0009-domain-events-dispatched-after-commit.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

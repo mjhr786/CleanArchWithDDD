@@ -54,3 +54,7 @@ Development turns on `ApplyOnStartup` (`EnsureCreated`, no migrations committed:
 ## Exercise for the reader
 
 Make Inventory's database path a different configured file and run the Api with `ApplyOnStartup`. Open both files with any SQLite viewer: which tables does each contain, and where is the proof that an order's stock reservation is not in the Ordering file?
+
+## Related documents
+
+[ADR-0011](../08-decision-records/adr-0011-outbox-version-token-and-sqlite-storage.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

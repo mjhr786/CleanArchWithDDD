@@ -48,3 +48,7 @@ A durable broker with a dead-letter queue and per-key ordering, inbox cleanup, "
 ## Exercise for the reader
 
 Add a `Refund` step after `OrderCancelled`. Which new state does `OrderFulfillmentState` need, and which existing message must now be treated as idempotent on the Payment side?
+
+## Related documents
+
+[Saga and eventual consistency: submitting an order](../07-integration/saga-and-eventual-consistency.md) · [Inbox and idempotent consumers](../07-integration/inbox-idempotency.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

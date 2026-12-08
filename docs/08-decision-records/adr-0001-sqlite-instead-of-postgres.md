@@ -57,3 +57,7 @@ The development machine has **no Docker and nothing can be installed**. The only
 - **Leaking provider types** (`Microsoft.Data.Sqlite`, SQLite-specific SQL or converters) into Domain or Application.
 - Relying on SQLite's loose typing, so bugs only appear after moving to a strict database.
 - Assuming SQLite concurrency behavior equals production behavior.
+
+## Related documents
+
+[ADR-0002](adr-0002-clean-architecture-solution-layout.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

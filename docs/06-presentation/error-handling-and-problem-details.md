@@ -203,3 +203,7 @@ If a business rejection were an exception, "submit twice" would produce the same
 1. Add a new Domain rule "an order cannot contain more than 20 lines" with its own `Error`. Run the tests *before* touching `ErrorHttpMapping`. Which test fails first, and what does it say?
 2. Decide 409 or 422 for it, using the "would the same request succeed later?" question. Add the row to the mapping **and to the table above**. Which test now guards the status you wrote in the document?
 3. Temporarily make `GlobalExceptionHandler` write `exception.Message` into `detail` in all environments, and run [ProblemDetailsTests](../../tests/Ordering.Api.IntegrationTests/ProblemDetailsTests.cs). Which test catches the leak?
+
+## Related documents
+
+[ADR-0005](../08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md) · [ADR-0012](../08-decision-records/adr-0012-error-mapping-and-problem-details.md) · [Result vs exceptions](../03-domain-layer/result-vs-exceptions.md) · [Validation strategy: three levels](../04-application-layer/validation-strategy.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

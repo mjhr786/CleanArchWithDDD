@@ -57,3 +57,7 @@ The Application unit tests keep their meaning with a [`FakeUnitOfWork`](../../te
 1. Write a handler for `OrderLineAdded` that throws. Call the `AddOrderLine` command through the real pipeline and describe what the database contains afterwards. Why is no explicit `ROLLBACK` needed?
 2. Move the dispatch call *after* `base.SaveChangesAsync` in `OrderingDbContext` and run the tests. Which fail, and which of ADR-0009's problems has just returned?
 3. Make the dispatcher loop until no new events appear. What test proves it terminates, and what is your depth limit?
+
+## Related documents
+
+[ADR-0009](adr-0009-domain-events-dispatched-after-commit.md) · [The transactional outbox](../05-infrastructure/outbox-pattern.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

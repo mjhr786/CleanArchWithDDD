@@ -39,7 +39,7 @@ The strategic design ([01-strategic-design](../01-strategic-design/how-to-read-t
 |---|---|---|
 | Structure | Single project with folders | See [solution-structure.md](../02-architecture/solution-structure.md). |
 | SQLite marker | A custom attribute (`[ProviderSpecific]`) on classes | Needs a type that lives somewhere shared; easy to forget; harder to scan than a namespace. |
-| SQLite marker | Separate project `Ordering.Infrastructure.Sqlite` | The cleanest isolation (a swap becomes a project swap). Rejected for now: one more project, and Infrastructure's provider-neutral code would need to reference it or be reversed. A natural upgrade if a second provider ever appears. |
+| SQLite marker | Separate project *Ordering.Infrastructure.Sqlite* | The cleanest isolation (a swap becomes a project swap). Rejected for now: one more project, and Infrastructure's provider-neutral code would need to reference it or be reversed. A natural upgrade if a second provider ever appears. |
 | Service registration | `AddApplication(this IServiceCollection)` in Application | Requires `Microsoft.Extensions.DependencyInjection.Abstractions` in Application, a package not on the allowed list. Revisit with the user if the registration list grows. |
 | Service registration | Scan assemblies and auto-register by convention | Hides what is wired; the project prefers visible mechanics (same reason as no MediatR). |
 | Configuration | `IOptions<PersistenceOptions>` injected into Infrastructure | Pulls the Options/Configuration abstractions into Infrastructure. Acceptable later; unnecessary for one setting. |
@@ -71,3 +71,7 @@ The strategic design ([01-strategic-design](../01-strategic-design/how-to-read-t
 - Creating the database folder at registration time instead of when the context is first created. The test host would then write to disk even though it replaces the database ([SqliteProviderSetup](../../src/Ordering.Infrastructure/Persistence/SqliteSpecific/SqliteProviderSetup.cs) does it lazily on purpose).
 - Using `Data Source=:memory:` with a new connection per `DbContext` (the database disappears between calls). The factory shares one open connection.
 - Adding "SQLite" to the *name* of settings, interfaces or ports. Ports are named for what the application needs (`IDatabaseProbe`), never for the technology.
+
+## Related documents
+
+[Solution structure](../02-architecture/solution-structure.md) · [Architecture tests](../02-architecture/architecture-tests.md) · [Clean Architecture overview](../02-architecture/clean-architecture-overview.md) · [ADR-0001](adr-0001-sqlite-instead-of-postgres.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md) · [ADR index](README.md)

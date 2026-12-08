@@ -11,21 +11,28 @@ Directory.Packages.props   the ONLY place package versions are written
 .editorconfig              code style, enforced at build time
 src/
   Ordering.Domain/             no dependencies at all
-  Ordering.Application/        -> Domain
-  Ordering.Infrastructure/     -> Application, Domain  (+ EF Core SQLite)
-  Ordering.Api/                -> Application, Domain, Infrastructure  (composition root)
+  Ordering.Application/        -> Domain, Shared.Contracts, Shared.Messaging
+  Ordering.Infrastructure/     -> Application, Domain, Shared.*  (+ EF Core SQLite)
+  Ordering.Api/                -> everything below it, both contexts  (composition root)
+  Inventory.Domain/            no dependencies at all
+  Inventory.Application/       -> Inventory.Domain, Shared.*
+  Inventory.Infrastructure/    -> Inventory.Application, Inventory.Domain, Shared.*  (+ EF Core SQLite)
+  Shared.Contracts/            no dependencies: integration events as records
+  Shared.Messaging/            -> Shared.Contracts: bus abstraction, in-memory bus
 tests/
-  Ordering.Domain.UnitTests/
-  Ordering.Application.UnitTests/
-  Ordering.Architecture.Tests/
-  Ordering.Api.IntegrationTests/
+  Ordering.Domain.UnitTests/, Ordering.Application.UnitTests/
+  Ordering.Infrastructure.IntegrationTests/, Ordering.Api.IntegrationTests/
+  Inventory.Domain.UnitTests/, Inventory.Application.UnitTests/
+  Integration.Tests/           cross-context saga scenarios
+  Ordering.Architecture.Tests/ layering, boundaries, provider isolation
+  Docs.Tests/                  links and type names in the docs
 ```
 
 Root files: [Directory.Build.props](../../Directory.Build.props), [Directory.Packages.props](../../Directory.Packages.props), [.editorconfig](../../.editorconfig), [.gitignore](../../.gitignore), [CleanArchWithDDD.sln](../../CleanArchWithDDD.sln).
 
 ## Reference graph
 
-Production projects (an arrow means "references"):
+Production projects of the Ordering context (an arrow means "references"; Inventory mirrors it, see the next section):
 
 ```mermaid
 flowchart BT
@@ -85,7 +92,9 @@ Cross-cutting setup:
 - **Central package management**: project files name packages but never versions ([Directory.Packages.props](../../Directory.Packages.props)). One place to upgrade; one place to audit licences (see [ADR-0003](../08-decision-records/adr-0003-test-stack-versions.md)).
 - **No Docker, no external services**: `dotnet run --project src/Ordering.Api` uses a SQLite file at the path in [appsettings.json](../../src/Ordering.Api/appsettings.json) (`Persistence:DatabasePath`, resolved against the project folder). In Development the schema is created on startup because [appsettings.Development.json](../../src/Ordering.Api/appsettings.Development.json) opts in with `Persistence:ApplyOnStartup` ([sqlite-vs-production-database.md](../05-infrastructure/sqlite-vs-production-database.md)). Then `GET http://localhost:5080/health`.
 
-## Decision: four source projects plus four test projects
+## Decision: one project per layer and one test project per kind of test
+
+> Written for Ordering (four source projects, four test projects). Inventory repeated the same shape, and two shared projects were added between the contexts: see the section above, [ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md) and [ADR-0023](../08-decision-records/adr-0023-modular-monolith-with-a-database-per-context.md).
 
 ### Context
 We need the Domain to be provably free of infrastructure and need the Application layer to be testable without a database, but we also want a layout a newcomer can read in five minutes.
@@ -105,11 +114,11 @@ One project per layer, one test project per kind of test, reference graph as abo
 | **Single project with folders** | `Domain/`, `Application/`, `Infrastructure/`, `Api/` inside one `.csproj` | Fewest moving parts, and fine for a small app. But nothing stops `Domain/Order.cs` from using `Microsoft.EntityFrameworkCore`; only discipline and tests do. We would be teaching the rule without the compiler's help, and the Domain could never be shown to have "no dependencies". |
 | **Single project plus architecture tests** | As above, with NetArchTest enforcing folders/namespaces | Workable, and the best fallback if project count hurts. Still allows packages to flow in everywhere; you cannot prove the Domain assembly is dependency-free. |
 | **Two projects** (Core = Domain + Application, Infrastructure/Api) | Common in templates | Merges two different rates of change: Domain rules versus use-case orchestration. It allows Domain code to use Application types. |
-| **One set of projects per bounded context plus a shared kernel** | `Ordering.*`, `Catalog.*`, `Inventory.*` | The right shape once Catalog and Inventory are real; premature now, and the context map warns against a shared kernel ([bounded-contexts-and-context-map.md](../01-strategic-design/bounded-contexts-and-context-map.md)). The `Ordering.` prefix leaves room for it. |
-| **Separate Contracts / Abstractions project** | Ports in their own assembly | Useful when Application would otherwise pull in heavy dependencies. Ours is small and has none; extra project, no gain. |
+| **One set of projects per bounded context plus a shared kernel** | `Ordering.*`, `Catalog.*`, `Inventory.*` | This became the shape once Inventory was real (see [ADR-0023](../08-decision-records/adr-0023-modular-monolith-with-a-database-per-context.md)), but **without** a shared kernel: only contracts and messaging are shared. At the time of this decision it was premature, and the context map warns against a shared kernel ([bounded-contexts-and-context-map.md](../01-strategic-design/bounded-contexts-and-context-map.md)). The `Ordering.` prefix leaves room for it. |
+| **Separate Contracts / Abstractions project** | Ports in their own assembly | Useful when Application would otherwise pull in heavy dependencies. Ours is small and has none; extra project, no gain. (Integration *contracts* between contexts are different and did get their own project: [ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md).) |
 
 ### Trade-offs
-- **Project count**: 8 projects for a health check looks absurd. The cost is mostly navigation and solution load time; it is paid early so the Ordering phase does not need a restructure.
+- **Project count**: Eight projects for a health check looked absurd. The cost is mostly navigation and solution load time; it is paid early so the Ordering phase does not need a restructure.
 - **Single-project upside we give up**: trivial navigation, one `.csproj`, no reference management, faster full builds.
 - **Public by necessity**: types used across projects must be `public` (or use `InternalsVisibleTo`), which makes the *intent* of "this is internal to the layer" depend on conventions. We keep adapters (for example `DatabaseProbe`) `internal` where nobody outside needs them.
 - **Inner layers carry no DI helper**: Application has no dependency on a DI container, so its services are registered in the composition root ([Program.cs](../../src/Ordering.Api/Program.cs)). A little repetition for a lot of independence (see [ADR-0002](../08-decision-records/adr-0002-clean-architecture-solution-layout.md)).
@@ -120,3 +129,7 @@ One project per layer, one test project per kind of test, reference graph as abo
 - Adding the Api's reference to Infrastructure and then treating that as licence to use `DbContext` inside endpoints. The Api references Infrastructure *only* to call its registration extensions.
 - Putting test helpers in production assemblies.
 - Referencing Infrastructure from the unit test projects, which turns unit tests into slow integration tests.
+
+## Related documents
+
+[Clean Architecture overview](clean-architecture-overview.md) · [Bounded-context integration: Ordering talks to Inventory](../07-integration/bounded-context-integration.md) · [ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md) · [Architecture tests](architecture-tests.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)

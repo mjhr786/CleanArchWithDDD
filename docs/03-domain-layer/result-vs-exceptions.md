@@ -64,3 +64,7 @@ Business rules get broken *all the time* in a healthy system: a customer submits
 1. `ChangeLineQuantity` returns `OrderLineNotFound` for an unknown line id. Argue for or against making an unknown id an exception instead. What does it depend on (who supplies the id)?
 2. Add a `TryParse`-style flow: write `Order.Cancel` callers that handle `OrderAlreadyShipped` differently from `CancellationReasonRequired` (what would the API respond for each?).
 3. Find the exact line in [Order.cs](../../src/Ordering.Domain/Orders/Order.cs) where `Submit` returns a failure *after* checking the transition. Why must `Status = next.Value` come after the last check?
+
+## Related documents
+
+[ADR-0005](../08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md) · [Anemic vs rich domain model](anemic-vs-rich-domain-model.md) · [Cheat sheet](../10-cheat-sheet.md) · [Docs index](../README.md)
