@@ -1,5 +1,6 @@
 using NetArchTest.Rules;
 using Ordering.Architecture.Tests.Fixtures;
+using Ordering.Architecture.Tests.Fixtures.Endpoints;
 using Ordering.Architecture.Tests.Rules;
 using Ordering.Architecture.Tests.Support;
 
@@ -177,5 +178,29 @@ public class RuleSelfTests
             .Should().HaveCount(2)
             .And.Contain(message => message.StartsWith("unmarked.cs", StringComparison.Ordinal))
             .And.Contain(message => message.StartsWith("partial.cs", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Endpoint_signature_rule_flags_domain_types_in_parameters_returns_and_properties_but_not_primitives()
+    {
+        var violations = ApiRules.MembersUsingDomainTypes([typeof(BadFatEndpoint), typeof(GoodThinEndpoint)]);
+
+        violations.Should().OnlyContain(message => message.Contains(nameof(BadFatEndpoint), StringComparison.Ordinal));
+        violations.Should().Contain(message => message.Contains(".Handle uses the Domain type Ordering.Domain.Orders.Order", StringComparison.Ordinal))
+            .And.Contain(message => message.Contains("OrderId", StringComparison.Ordinal))
+            .And.Contain(message => message.Contains("IOrderRepository", StringComparison.Ordinal))
+            .And.Contain(message => message.Contains("OrderStatus", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Endpoint_dependency_rule_flags_an_endpoint_that_touches_EfCore_and_repositories()
+    {
+        var violations = Violations.Of(
+            Types.InAssembly(TestAssembly)
+                .That().ResideInNamespace(typeof(BadFatEndpoint).Namespace!)
+                .Should().NotHaveDependencyOnAny(ForbiddenDependencies.ForEndpoints));
+
+        violations.Should().Contain(typeof(BadFatEndpoint).FullName!);
+        violations.Should().NotContain(typeof(GoodThinEndpoint).FullName!);
     }
 }

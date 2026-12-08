@@ -2,12 +2,16 @@ using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Ordering.Application.Abstractions;
 using Ordering.Domain.Customers;
 using Ordering.Domain.Orders;
 using Ordering.Infrastructure.AntiCorruption;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Ordering.Infrastructure.Health;
 using Ordering.Infrastructure.Persistence;
+using Ordering.Infrastructure.Persistence.Idempotency;
 using Ordering.Infrastructure.Persistence.Outbox;
 using Ordering.Infrastructure.Persistence.Repositories;
 using Ordering.Infrastructure.Persistence.SqliteSpecific;
@@ -29,6 +33,12 @@ public static class DependencyInjection
 
         var databasePath = configuration[PersistenceOptions.DatabasePathKey] ?? PersistenceOptions.DefaultDatabasePath;
 
+        // Registered before AddOrderingPersistence, whose TryAdd default then steps aside.
+        services.AddSingleton(new IdempotencyOptions
+        {
+            InProgressTimeout = ReadTimeSpan(configuration, "Idempotency:InProgressTimeout", TimeSpan.FromSeconds(60)),
+        });
+
         // PROVIDER CHOICE happens in exactly one line. The relative path is based on the host's content root.
         services.AddOrderingPersistence((serviceProvider, options) =>
         {
@@ -45,11 +55,33 @@ public static class DependencyInjection
             PollingInterval = ReadTimeSpan(configuration, "Outbox:PollingInterval", TimeSpan.FromSeconds(2)),
             BatchSize = ReadInt(configuration, "Outbox:BatchSize", 20),
             MaxRetries = ReadInt(configuration, "Outbox:MaxRetries", 5),
+            RunProcessor = ReadBool(configuration, "Outbox:RunProcessor", true),
         });
 
         services.AddOrderingCatalogAdapter();
+
+        services.AddSingleton(new OutboxHealthOptions
+        {
+            DegradedAfter = ReadTimeSpan(configuration, "Outbox:DegradedAfter", TimeSpan.FromMinutes(1)),
+            UnhealthyAfter = ReadTimeSpan(configuration, "Outbox:UnhealthyAfter", TimeSpan.FromMinutes(10)),
+        });
         return services;
     }
+
+    /// <summary>
+    /// Adds the readiness checks (database reachable, outbox lag). Called from the Api's AddApi(): the Api decides WHERE
+    /// health is exposed, Infrastructure knows WHAT can be unhealthy. Both carry the "ready" tag; liveness has no checks.
+    /// </summary>
+    public static IHealthChecksBuilder AddOrderingHealthChecks(this IHealthChecksBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        return builder
+            .AddCheck<DatabaseHealthCheck>("database", tags: [ReadyTag])
+            .AddCheck<OutboxLagHealthCheck>("outbox-lag", tags: [ReadyTag]);
+    }
+
+    public const string ReadyTag = "ready";
 
     /// <summary>
     /// The DbContext, repositories, unit of work, read side and outbox WRITER, with the database provider supplied by the
@@ -69,6 +101,8 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IOrderReadRepository, OrderReadRepository>();
         services.AddScoped<IDatabaseProbe, DatabaseProbe>();
+        services.TryAddSingleton(new IdempotencyOptions());
+        services.AddScoped<IIdempotencyStore, EfIdempotencyStore>();
 
         services.AddSingleton(OutboxTypeRegistry.CreateDefault());
         services.AddScoped<IIntegrationEventPublisher, OutboxIntegrationEventPublisher>();
@@ -84,7 +118,10 @@ public static class DependencyInjection
         services.AddSingleton<InMemoryIntegrationEventBus>();
         services.AddSingleton<IIntegrationEventBus>(serviceProvider => serviceProvider.GetRequiredService<InMemoryIntegrationEventBus>());
         services.AddSingleton<OutboxProcessor>();
-        services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<OutboxProcessor>());
+        if (options.RunProcessor)
+        {
+            services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<OutboxProcessor>());
+        }
         return services;
     }
 
@@ -109,6 +146,9 @@ public static class DependencyInjection
         var dbContext = scope.ServiceProvider.GetRequiredService<OrderingDbContext>();
         await dbContext.Database.EnsureCreatedAsync(cancellationToken);
     }
+
+    private static bool ReadBool(IConfiguration configuration, string key, bool fallback) =>
+        bool.TryParse(configuration[key], out var value) ? value : fallback;
 
     private static int ReadInt(IConfiguration configuration, string key, int fallback) =>
         int.TryParse(configuration[key], NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : fallback;

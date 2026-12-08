@@ -100,6 +100,7 @@ Compare with the naive version: a crash between save and publish **loses** the e
 - **Atomicity, failure (database rejects a row mid-save):** the order insert is rolled back with it.
 - **Idempotency:** running the processor twice delivers once; forcing a redelivery (clearing `ProcessedOn`, the "crash before marking" case) delivers twice but the consumer's effect happens **once**.
 - **Poison message:** after `MaxRetries` failures a message keeps its `Error`, is skipped, and does not block the message behind it.
+- **Settings** (section `Outbox` in [appsettings.json](../../src/Ordering.Api/appsettings.json)): `PollingInterval`, `BatchSize`, `MaxRetries`, and `RunProcessor` (`false` registers the poller but does not start it; the API integration tests use it and call `ProcessOnceAsync` themselves). `DegradedAfter` / `UnhealthyAfter` are the thresholds of the lag health check described in [observability.md](../06-presentation/observability.md).
 - **Registry completeness:** every integration event class is registered, or publishing it would fail at run time.
 
 Mutation check done while writing them: disabling the event dispatch in `SaveChangesAsync` fails six of these tests.

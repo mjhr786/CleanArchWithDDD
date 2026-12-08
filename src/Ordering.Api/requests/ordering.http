@@ -1,0 +1,344 @@
+### =====================================================================================================================
+### Ordering API scenarios. Works with the VS Code "REST Client" extension, Visual Studio and Rider HTTP files.
+###
+### 1. Start the API in Development (creates the database and the demo customer):
+###        dotnet run --project src/Ordering.Api
+### 2. Run the requests top to bottom, or one scenario at a time (each scenario creates its own order).
+###
+### Chaining: "# @name x" names a request; {{x.response.body.$.field}} reads a value from its JSON response.
+### Every failure answers with RFC 9457 ProblemDetails: look at "status", "code" and "correlationId".
+### The invariant ids (INV-ORD-nn) are defined in docs/01-strategic-design/aggregates-and-invariants.md.
+### The status table is in docs/06-presentation/error-handling-and-problem-details.md.
+### =====================================================================================================================
+
+@host = http://localhost:5080
+@api = {{host}}/api/v1/orders
+
+# Demo data (Development only): the customer is inserted at startup, the products live in the fake catalog.
+@customerId = aaaaaaaa-0000-0000-0000-000000000001
+@tshirt = 11111111-1111-1111-1111-111111111111
+@mug = 22222222-2222-2222-2222-222222222222
+@retiredPoster = 33333333-3333-3333-3333-333333333333
+@euroBook = 44444444-4444-4444-4444-444444444444
+
+
+### ---------------------------------------------------------------------------------------------------------------
+### 0. Health
+### ---------------------------------------------------------------------------------------------------------------
+
+### Liveness: is the process up? (200, no dependency is checked)
+GET {{host}}/health/live
+
+### Readiness: database reachable + outbox keeping up. 200 Healthy/Degraded, 503 Unhealthy.
+GET {{host}}/health/ready
+
+### The OpenAPI document
+GET {{host}}/openapi/v1.json
+
+
+### ---------------------------------------------------------------------------------------------------------------
+### 1. HAPPY PATH: create -> add lines -> change quantity -> address -> submit -> confirm -> ship -> get
+### ---------------------------------------------------------------------------------------------------------------
+
+# @name create
+# Expect 201 Created, a Location header and { "orderId": "..." }
+POST {{api}}
+Content-Type: application/json
+X-Correlation-ID: demo-happy-path
+
+{ "customerId": "{{customerId}}" }
+
+###
+
+@orderId = {{create.response.body.$.orderId}}
+
+# @name addTshirt
+# Expect 201 and { "lineId": "..." }. Note: no price in the request. The catalog is the source of truth.
+POST {{api}}/{{orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{tshirt}}", "quantity": 1 }
+
+###
+
+# @name addMug
+POST {{api}}/{{orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{mug}}", "quantity": 1 }
+
+###
+
+# Expect 204 No Content.
+PUT {{api}}/{{orderId}}/lines/{{addTshirt.response.body.$.lineId}}/quantity
+Content-Type: application/json
+
+{ "quantity": 2 }
+
+###
+
+# Expect 204. An order cannot be submitted without an address (INV-ORD-10).
+PUT {{api}}/{{orderId}}/shipping-address
+Content-Type: application/json
+
+{
+  "recipient": "Ada Lovelace",
+  "line1": "1 Analytical Way",
+  "city": "London",
+  "postalCode": "N1 1AA",
+  "countryCode": "GB"
+}
+
+###
+
+# Expect 200 and the order with status "Submitted". The Idempotency-Key makes a retry safe (see scenario 3).
+POST {{api}}/{{orderId}}/submit
+Idempotency-Key: submit-{{orderId}}
+
+###
+
+# Expect 200, status "Confirmed".
+POST {{api}}/{{orderId}}/confirm
+
+###
+
+# Expect 200, status "Shipped".
+POST {{api}}/{{orderId}}/ship
+
+###
+
+# Expect 200: lines, address, total = 2 x 19.99 + 8.50 = 48.48.
+GET {{api}}/{{orderId}}
+
+###
+
+# The customer's orders, newest first, one page at a time. Expect 200 and { items, page, pageSize, totalCount, totalPages }.
+GET {{api}}?customerId={{customerId}}&page=1&pageSize=10
+
+
+### ---------------------------------------------------------------------------------------------------------------
+### 2. FAILURES: one per business rule. Each one creates its own order so you can run any of them alone.
+### ---------------------------------------------------------------------------------------------------------------
+
+### INV-ORD-01 empty order cannot be submitted. Expect 422, code "EmptyOrder".
+# @name emptyOrder
+POST {{api}}
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}" }
+
+###
+
+PUT {{api}}/{{emptyOrder.response.body.$.orderId}}/shipping-address
+Content-Type: application/json
+
+{ "recipient": "Ada Lovelace", "line1": "1 Analytical Way", "city": "London", "postalCode": "N1 1AA", "countryCode": "GB" }
+
+###
+
+POST {{api}}/{{emptyOrder.response.body.$.orderId}}/submit
+
+
+### INV-ORD-02 quantity must be greater than zero. Expect 422, code "InvalidQuantity".
+# @name badQuantity
+POST {{api}}
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}" }
+
+###
+
+POST {{api}}/{{badQuantity.response.body.$.orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{tshirt}}", "quantity": 0 }
+
+
+### INV-ORD-03 all lines share one currency. Expect 422, code "CurrencyMismatch" (the T-shirt is USD, the book is EUR).
+# @name mixedCurrency
+POST {{api}}
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}" }
+
+###
+
+POST {{api}}/{{mixedCurrency.response.body.$.orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{tshirt}}", "quantity": 1 }
+
+###
+
+POST {{api}}/{{mixedCurrency.response.body.$.orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{euroBook}}", "quantity": 1 }
+
+
+### INV-ORD-04 the order total may not exceed the limit (10000). Expect 422, code "OrderLimitExceeded" (1200 x 8.50 = 10200).
+# @name overLimit
+POST {{api}}
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}" }
+
+###
+
+POST {{api}}/{{overLimit.response.body.$.orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{mug}}", "quantity": 1200 }
+
+
+### INV-ORD-05 a submitted order cannot be changed. Expect 409, code "OrderNotEditable".
+# @name afterSubmit
+POST {{api}}
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}" }
+
+###
+
+POST {{api}}/{{afterSubmit.response.body.$.orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{tshirt}}", "quantity": 1 }
+
+###
+
+PUT {{api}}/{{afterSubmit.response.body.$.orderId}}/shipping-address
+Content-Type: application/json
+
+{ "recipient": "Ada Lovelace", "line1": "1 Analytical Way", "city": "London", "postalCode": "N1 1AA", "countryCode": "GB" }
+
+###
+
+POST {{api}}/{{afterSubmit.response.body.$.orderId}}/submit
+
+###
+
+POST {{api}}/{{afterSubmit.response.body.$.orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{mug}}", "quantity": 1 }
+
+
+### INV-ORD-13 ship requires Confirmed. Expect 409, code "InvalidStateTransition" (the order above is only Submitted).
+POST {{api}}/{{afterSubmit.response.body.$.orderId}}/ship
+
+
+### INV-ORD-07 a shipped order cannot be cancelled. Expect 409, code "OrderAlreadyShipped".
+# @name shippedOrder
+POST {{api}}
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}" }
+
+###
+
+POST {{api}}/{{shippedOrder.response.body.$.orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{tshirt}}", "quantity": 1 }
+
+###
+
+PUT {{api}}/{{shippedOrder.response.body.$.orderId}}/shipping-address
+Content-Type: application/json
+
+{ "recipient": "Ada Lovelace", "line1": "1 Analytical Way", "city": "London", "postalCode": "N1 1AA", "countryCode": "GB" }
+
+###
+
+POST {{api}}/{{shippedOrder.response.body.$.orderId}}/submit
+
+###
+
+POST {{api}}/{{shippedOrder.response.body.$.orderId}}/confirm
+
+###
+
+POST {{api}}/{{shippedOrder.response.body.$.orderId}}/ship
+
+###
+
+POST {{api}}/{{shippedOrder.response.body.$.orderId}}/cancel
+Content-Type: application/json
+
+{ "reason": "changed my mind" }
+
+
+### Unknown order id. Expect 404, code "OrderNotFound".
+GET {{api}}/00000000-0000-0000-0000-00000000dead
+
+
+### Malformed request (shape, not business): an empty customer id. Expect 400, code "ValidationFailed" and an "errors" object.
+POST {{api}}
+Content-Type: application/json
+
+{ "customerId": "00000000-0000-0000-0000-000000000000" }
+
+
+### Stale version / concurrency conflict. Expect 409, code "ConcurrencyConflict".
+# A conflict needs TWO writers racing on the same order, so one client sending requests one after the other
+# cannot produce it (the second request simply loads the newer version). To see it, fire the same command twice at the
+# same instant, for example from PowerShell:
+#     1..2 | ForEach-Object -Parallel { Invoke-WebRequest -Method Post -SkipHttpErrorCheck "http://localhost:5080/api/v1/orders/<orderId>/submit" }
+# One request wins (200); the other gets 409 with code "ConcurrencyConflict" or "InvalidStateTransition", depending on timing.
+# The deterministic reproduction is the integration test ConcurrencyTests in tests/Ordering.Api.IntegrationTests.
+# A client-driven "I read version 7, save only if it is still 7" (If-Match / ETag) is NOT built yet; see
+# docs/05-infrastructure/optimistic-concurrency.md.
+
+
+### ---------------------------------------------------------------------------------------------------------------
+### 3. IDEMPOTENCY: Idempotency-Key on POST submit (and create)
+### ---------------------------------------------------------------------------------------------------------------
+
+# @name idemOrder
+POST {{api}}
+Content-Type: application/json
+
+{ "customerId": "{{customerId}}" }
+
+###
+
+POST {{api}}/{{idemOrder.response.body.$.orderId}}/lines
+Content-Type: application/json
+
+{ "productId": "{{tshirt}}", "quantity": 1 }
+
+###
+
+PUT {{api}}/{{idemOrder.response.body.$.orderId}}/shipping-address
+Content-Type: application/json
+
+{ "recipient": "Ada Lovelace", "line1": "1 Analytical Way", "city": "London", "postalCode": "N1 1AA", "countryCode": "GB" }
+
+###
+
+# First request with the key: runs the command. Expect 200, status "Submitted".
+POST {{api}}/{{idemOrder.response.body.$.orderId}}/submit
+Idempotency-Key: replay-{{idemOrder.response.body.$.orderId}}
+
+###
+
+# IDEMPOTENT REPLAY. Same key, same request: expect 200, the SAME body, and the header "Idempotency-Replayed: true".
+# The command did not run again (no second outbox message). Without the key this would be 409 "InvalidStateTransition".
+POST {{api}}/{{idemOrder.response.body.$.orderId}}/submit
+Idempotency-Key: replay-{{idemOrder.response.body.$.orderId}}
+
+###
+
+# SAME KEY, DIFFERENT REQUEST (a different order id). Expect 422, code "IdempotencyKeyReuse". The request does not run.
+POST {{api}}/{{create.response.body.$.orderId}}/submit
+Idempotency-Key: replay-{{idemOrder.response.body.$.orderId}}
+
+###
+
+# Create with a key: retrying returns the same order id (and Location) instead of creating a second order.
+POST {{api}}
+Content-Type: application/json
+Idempotency-Key: create-{{idemOrder.response.body.$.orderId}}
+
+{ "customerId": "{{customerId}}" }

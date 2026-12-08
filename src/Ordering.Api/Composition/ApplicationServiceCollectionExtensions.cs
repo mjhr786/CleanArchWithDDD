@@ -15,7 +15,7 @@ public static class ApplicationServiceCollectionExtensions
     /// Registers dispatchers, handlers, validators and event handlers. The PORTS they depend on (repositories, unit of work,
     /// catalog, publisher, ...) are registered by Infrastructure; <c>IApplicationLogger</c> is adapted here.
     /// </summary>
-    public static IServiceCollection AddOrderingApplication(this IServiceCollection services)
+    public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         var applicationAssembly = typeof(ICommandHandler<,>).Assembly;
 

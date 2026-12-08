@@ -30,13 +30,13 @@ Rules: link to real files with relative paths, and don't link to files that don'
 | Section | Topic | Status |
 |---|---|---|
 | [01-strategic-design](01-strategic-design/how-to-read-this-section.md) | Domain, language, event storm, context map, aggregates | written |
-| [02-architecture](02-architecture/clean-architecture-overview.md) | Dependency rule, solution structure, architecture tests | written (code: skeleton + health endpoint) |
+| [02-architecture](02-architecture/clean-architecture-overview.md) | Dependency rule, solution structure, architecture tests | written |
 | [03-domain-layer](03-domain-layer/entities-vs-value-objects.md) | Entities, value objects, the Order aggregate, events, Result, domain services, specifications | written (code: Ordering.Domain + unit tests) |
 | [04-application-layer](04-application-layer/use-cases-and-handlers.md) | Commands, queries, dispatcher, decorators, validation, ports | written (code: Ordering.Application + unit tests) |
 | [05-infrastructure](05-infrastructure/persistence-ignorance-and-ef-mapping.md) | EF Core mapping, repositories, outbox, concurrency, anti-corruption layer, SQLite ledger | written (code: Ordering.Infrastructure + integration tests) |
-| 06-api | Minimal APIs for orders, error handling | planned |
+| [06-presentation](06-presentation/request-lifecycle.md) | Thin endpoints, ProblemDetails, idempotency, observability, the request lifecycle | written (code: Ordering.Api + API integration tests) |
 | 07-testing | Domain, integration and testing strategy | planned |
-| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 to 0011 |
+| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 to 0013 |
 
 ### Strategic design (start here)
 
@@ -89,12 +89,22 @@ Rules: link to real files with relative paths, and don't link to files that don'
 | [anti-corruption-layer.md](05-infrastructure/anti-corruption-layer.md) | The Catalog's model beside ours, and the translator |
 | [sqlite-vs-production-database.md](05-infrastructure/sqlite-vs-production-database.md) | Every SQLite compromise and its production alternative |
 
+### 06-presentation
+
+| Doc | What it teaches |
+|---|---|
+| [request-lifecycle.md](06-presentation/request-lifecycle.md) | **Start here.** One `POST submit` through every layer and hop, with the file and the architecture rule at each step |
+| [thin-endpoints-fat-domain.md](06-presentation/thin-endpoints-fat-domain.md) | A fat endpoint vs ours, and what an endpoint may do |
+| [error-handling-and-problem-details.md](06-presentation/error-handling-and-problem-details.md) | The full error to HTTP status table and example responses |
+| [idempotency.md](06-presentation/idempotency.md) | `Idempotency-Key`, replay, and the concurrent-duplicate race |
+| [observability.md](06-presentation/observability.md) | Correlation ids, log scopes, liveness vs readiness, outbox lag as a health signal |
+
 ### Running it
 
 ```text
 dotnet build
 dotnet test
-dotnet run --project src/Ordering.Api      then GET http://localhost:5080/health
+dotnet run --project src/Ordering.Api      then GET http://localhost:5080/health/ready  (or open src/Ordering.Api/requests/ordering.http)
 ```
 
 The SQLite file path is `Persistence:DatabasePath` in [appsettings.json](../src/Ordering.Api/appsettings.json). Nothing else is needed.
@@ -105,7 +115,7 @@ The SQLite file path is `Persistence:DatabasePath` in [appsettings.json](../src/
 |---|---|---|
 | [ADR-0001](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | SQLite instead of PostgreSQL | Accepted |
 | [ADR-0002](08-decision-records/adr-0002-clean-architecture-solution-layout.md) | Clean Architecture solution layout, composition root, SQLite isolation convention | Accepted |
-| [ADR-0003](08-decision-records/adr-0003-test-stack-versions.md) | Test stack versions (FluentAssertions 7.x, xUnit v2) | Accepted, needs your confirmation |
+| [ADR-0003](08-decision-records/adr-0003-test-stack-versions.md) | Test stack versions (FluentAssertions 7.x, xUnit v2) | Accepted, confirmed |
 | [ADR-0004](08-decision-records/adr-0004-outside-values-enter-as-arguments.md) | Order limit and current time enter the aggregate as arguments | Accepted |
 | [ADR-0005](08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md) | `Result` for expected failures, exceptions for programming errors | Accepted |
 | [ADR-0006](08-decision-records/adr-0006-repository-interfaces-live-in-the-domain.md) | Repository interfaces live in the Domain | Accepted |
@@ -114,3 +124,5 @@ The SQLite file path is `Persistence:DatabasePath` in [appsettings.json](../src/
 | [ADR-0009](08-decision-records/adr-0009-domain-events-dispatched-after-commit.md) | Domain events dispatched after commit; integration events are separate contracts | Partly superseded by ADR-0010 |
 | [ADR-0010](08-decision-records/adr-0010-domain-events-dispatched-before-commit.md) | Domain events are dispatched inside the save, before the commit | Accepted |
 | [ADR-0011](08-decision-records/adr-0011-outbox-version-token-and-sqlite-storage.md) | Transactional outbox, application-managed version token, SQLite storage conversions | Accepted |
+| [ADR-0012](08-decision-records/adr-0012-error-mapping-and-problem-details.md) | One error table, RFC 9457 problem details, structured validation errors | Accepted |
+| [ADR-0013](08-decision-records/adr-0013-idempotency-keys-at-the-http-edge.md) | Idempotency keys at the HTTP edge, settled by a unique constraint | Accepted |

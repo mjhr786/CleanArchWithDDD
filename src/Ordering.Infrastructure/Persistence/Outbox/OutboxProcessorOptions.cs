@@ -13,4 +13,10 @@ public sealed class OutboxProcessorOptions
 
     /// <summary>After this many failed deliveries a message is a POISON message: it stays in the table with its error and is skipped.</summary>
     public int MaxRetries { get; init; } = 5;
+
+    /// <summary>
+    /// False = the poller is not registered as a hosted service ("Outbox:RunProcessor"). Tests turn it off and call
+    /// <c>OutboxProcessor.ProcessOnceAsync</c> themselves, so no timer makes them flaky.
+    /// </summary>
+    public bool RunProcessor { get; init; } = true;
 }

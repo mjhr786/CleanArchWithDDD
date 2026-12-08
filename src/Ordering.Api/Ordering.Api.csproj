@@ -2,9 +2,20 @@
 
   <!-- Composition root: wires everything together. No business logic here. -->
   <ItemGroup>
+    <PackageReference Include="Asp.Versioning.Http" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Ordering.Application\Ordering.Application.csproj" />
     <ProjectReference Include="..\Ordering.Domain\Ordering.Domain.csproj" />
     <ProjectReference Include="..\Ordering.Infrastructure\Ordering.Infrastructure.csproj" />
+  </ItemGroup>
+
+
+  <!-- The integration tests check the (internal) error table against the documentation. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ordering.Api.IntegrationTests" />
   </ItemGroup>
 
 </Project>

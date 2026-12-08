@@ -51,7 +51,7 @@ public sealed class OrderingTestHost : IAsyncDisposable
         services.AddOrderingPersistence((_, options) => options.UseSqlite(connection));
         services.AddOrderingOutbox(outbox ?? new OutboxProcessorOptions { MaxRetries = 3 });
         services.AddOrderingCatalogAdapter();
-        services.AddOrderingApplication();
+        services.AddApplication();
         configureServices?.Invoke(services);
 
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

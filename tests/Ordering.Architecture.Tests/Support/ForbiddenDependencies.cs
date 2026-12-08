@@ -44,4 +44,21 @@ internal static class ForbiddenDependencies
         "Ordering.Infrastructure.Persistence",
         .. SqliteDriver,
     ];
+
+    /// <summary>
+    /// What an ENDPOINT class (one feature file in Ordering.Api.Endpoints) must not touch: the database, the repositories and
+    /// ports (Domain aggregates/value objects, Application.Abstractions) and Infrastructure. It may use the dispatchers, the
+    /// commands and queries, its own contracts, and <c>Domain.Results</c> (the Result type the dispatcher returns).
+    /// </summary>
+    public static readonly string[] ForEndpoints =
+    [
+        EfCore,
+        ProductionAssemblies.InfrastructureNamespace,
+        "Ordering.Domain.Orders",
+        "Ordering.Domain.Customers",
+        "Ordering.Domain.Shared",
+        "Ordering.Domain.Abstractions",
+        "Ordering.Application.Abstractions",
+        .. SqliteDriver,
+    ];
 }

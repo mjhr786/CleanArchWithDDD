@@ -23,9 +23,15 @@ public static class ApplicationErrors
     public const string ValidationFailedCode = "ValidationFailed";
 
     /// <summary>
-    /// One <see cref="Error"/> that lists every problem ("OrderId: must not be empty; Page: must be at least 1").
-    /// A production API would carry the list as structured data to build a ProblemDetails "errors" object.
+    /// One <see cref="Error"/> that lists every problem. The description is the readable sentence for logs
+    /// ("OrderId: must not be empty; Page: must be at least 1"); <see cref="Error.Fields"/> carries the same problems grouped
+    /// by input name, which the Api turns into the ProblemDetails "errors" object.
     /// </summary>
     public static Error ValidationFailed(IReadOnlyList<ValidationFailure> failures) =>
-        new(ValidationFailedCode, string.Join("; ", failures.Select(failure => $"{failure.PropertyName}: {failure.Message}")));
+        new(
+            ValidationFailedCode,
+            string.Join("; ", failures.Select(failure => $"{failure.PropertyName}: {failure.Message}")),
+            failures
+                .GroupBy(failure => failure.PropertyName)
+                .ToDictionary(group => group.Key, group => group.Select(failure => failure.Message).ToArray()));
 }

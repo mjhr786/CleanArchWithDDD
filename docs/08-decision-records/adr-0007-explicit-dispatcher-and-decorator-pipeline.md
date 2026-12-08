@@ -16,7 +16,7 @@ The Api needs one way to run a use case, and every use case needs the same cross
 - The pipeline is **an ordered list built in exactly one place**, `Pipelines.ForCommands` / `ForQueries`, outermost first:
   - commands: `Logging, Validation, UnitOfWork`;
   - queries: `Logging, Validation` (no unit of work: nothing to commit).
-- Registration is in the Api ([`AddOrderingApplication`](../../src/Ordering.Api/Composition/ApplicationServiceCollectionExtensions.cs)): an assembly scan registers handlers, validators and event handlers under their interfaces; dispatchers are scoped so the pipeline shares the request's unit of work.
+- Registration is in the Api ([`AddApplication`](../../src/Ordering.Api/Composition/ApplicationServiceCollectionExtensions.cs)): an assembly scan registers handlers, validators and event handlers under their interfaces; dispatchers are scoped so the pipeline shares the request's unit of work.
 
 ## Why
 

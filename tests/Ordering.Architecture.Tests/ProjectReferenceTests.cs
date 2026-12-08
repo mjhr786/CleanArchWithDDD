@@ -13,8 +13,8 @@ public class ProjectReferenceTests
     {
         { "Ordering.Domain", [], [] },
         { "Ordering.Application", ["Ordering.Domain"], [] },
-        { "Ordering.Infrastructure", ["Ordering.Application", "Ordering.Domain"], ["Microsoft.EntityFrameworkCore.Sqlite", "Microsoft.Extensions.Hosting.Abstractions"] },
-        { "Ordering.Api", ["Ordering.Application", "Ordering.Domain", "Ordering.Infrastructure"], [] },
+        { "Ordering.Infrastructure", ["Ordering.Application", "Ordering.Domain"], ["Microsoft.EntityFrameworkCore.Sqlite", "Microsoft.Extensions.Diagnostics.HealthChecks", "Microsoft.Extensions.Hosting.Abstractions"] },
+        { "Ordering.Api", ["Ordering.Application", "Ordering.Domain", "Ordering.Infrastructure"], ["Asp.Versioning.Http", "Microsoft.AspNetCore.OpenApi"] },
     };
 
     [Theory]

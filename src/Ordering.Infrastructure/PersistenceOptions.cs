@@ -15,4 +15,7 @@ public static class PersistenceOptions
 
     /// <summary>Opt-in switch for creating the database at startup. The composition root additionally requires the Development environment.</summary>
     public const string ApplyOnStartupKey = "Persistence:ApplyOnStartup";
+
+    /// <summary>Development only: also insert the demo customer ("Persistence:SeedDemoData").</summary>
+    public const string SeedDemoDataKey = "Persistence:SeedDemoData";
 }

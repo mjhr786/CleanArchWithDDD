@@ -24,7 +24,7 @@ public class ApplicationCompositionTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddOrderingApplication();
+        services.AddApplication();
 
         services.AddScoped<IOrderRepository, UnreachablePorts>();
         services.AddScoped<IOrderReadRepository, UnreachablePorts>();

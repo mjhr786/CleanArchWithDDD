@@ -39,10 +39,10 @@ flowchart LR
   classDef code fill:#fff9c4,stroke:#8a7f00,color:#000
   classDef port fill:#d9c2ff,stroke:#6b46c1,color:#000
 
-  EP["HealthEndpoints<br/>(Api)"]:::code
-  UC["SystemHealthChecker<br/>(Application)"]:::code
-  PORT["IDatabaseProbe<br/>PORT, owned by Application"]:::port
-  AD["DatabaseProbe<br/>ADAPTER (Infrastructure)"]:::code
+  EP["SubmitOrder endpoint<br/>(Api)"]:::code
+  UC["SubmitOrderCommandHandler<br/>(Application)"]:::code
+  PORT["IOrderRepository<br/>PORT, owned by the Domain"]:::port
+  AD["OrderRepository<br/>ADAPTER (Infrastructure)"]:::code
   DB[("SQLite file")]
 
   EP -->|"calls (run time)"| UC
@@ -53,20 +53,20 @@ flowchart LR
 
 | Piece | File |
 |---|---|
-| The endpoint only translates HTTP | [HealthEndpoints.cs](../../src/Ordering.Api/Endpoints/HealthEndpoints.cs) |
-| The use case decides what "healthy" means | [SystemHealthChecker.cs](../../src/Ordering.Application/Health/SystemHealthChecker.cs) |
-| The port: Application's own words for what it needs | [IDatabaseProbe.cs](../../src/Ordering.Application/Abstractions/IDatabaseProbe.cs) |
-| The adapter implements the port | [DatabaseProbe.cs](../../src/Ordering.Infrastructure/Persistence/DatabaseProbe.cs) |
+| The endpoint only translates HTTP | [SubmitOrder.cs](../../src/Ordering.Api/Endpoints/Orders/SubmitOrder.cs) |
+| The use case orchestrates: load, one domain call, return | [SubmitOrderCommandHandler](../../src/Ordering.Application/Orders/Commands/SubmitOrder.cs) |
+| The port: the Domain's own words for what it needs | [IOrderRepository.cs](../../src/Ordering.Domain/Orders/IOrderRepository.cs) |
+| The adapter implements the port | [OrderRepository.cs](../../src/Ordering.Infrastructure/Persistence/Repositories/OrderRepository.cs) |
 | The composition root connects port to adapter | [Program.cs](../../src/Ordering.Api/Program.cs) and [DependencyInjection.cs](../../src/Ordering.Infrastructure/DependencyInjection.cs) |
 
-`SystemHealthChecker` can be unit tested with a four-line fake and no database ([SystemHealthCheckerTests.cs](../../tests/Ordering.Application.UnitTests/Health/SystemHealthCheckerTests.cs)). That testability is what the rule buys.
+The handler can be unit tested with a hand-written fake repository and no database ([UseCaseFlowTests.cs](../../tests/Ordering.Application.UnitTests/Orders/UseCaseFlowTests.cs)). That testability is what the rule buys. The same request followed through every layer, hop by hop, is in [request-lifecycle.md](../06-presentation/request-lifecycle.md).
 
 ## What goes in each layer, and what must NEVER go there
 
 | Layer | Contains | Must NEVER contain | Enforced by |
 |---|---|---|---|
 | **[Domain](../../src/Ordering.Domain/)** | Entities, aggregate roots, value objects, domain events, domain exceptions, business rules (the INV-ORD-nn invariants in [aggregates-and-invariants.md](../01-strategic-design/aggregates-and-invariants.md)). Today: the building blocks [Entity](../../src/Ordering.Domain/Abstractions/Entity.cs), [AggregateRoot](../../src/Ordering.Domain/Abstractions/AggregateRoot.cs), [ValueObject](../../src/Ordering.Domain/Abstractions/ValueObject.cs). | Any package or project reference. EF Core, ASP.NET, JSON attributes, SQL, `DateTime.Now`, configuration, logging. Public setters. Mutable collections exposed. References to Application, Infrastructure, Api. | `LayerDependencyTests`, `DomainModelRulesTests`, `ProjectReferenceTests` |
-| **[Application](../../src/Ordering.Application/)** | Use cases (commands and queries), the ports Infrastructure must implement, application-level DTOs, orchestration of aggregates, transaction boundaries. Today: [SystemHealthChecker](../../src/Ordering.Application/Health/SystemHealthChecker.cs) and [IDatabaseProbe](../../src/Ordering.Application/Abstractions/IDatabaseProbe.cs). | Business rules that belong to one aggregate (those go in Domain). EF Core, SQLite, ASP.NET types (`HttpContext`, `IResult`), SQL, file system paths. A DI container reference. | `LayerDependencyTests`, `ProviderIsolationTests`, `ProjectReferenceTests` |
+| **[Application](../../src/Ordering.Application/)** | Use cases (commands and queries), the ports Infrastructure must implement, application-level DTOs, orchestration of aggregates, transaction boundaries. Examples: the [command and query handlers](../../src/Ordering.Application/Orders/Commands/SubmitOrder.cs), the [dispatchers](../../src/Ordering.Application/Messaging/CommandDispatcher.cs) and ports such as [IUnitOfWork](../../src/Ordering.Application/Abstractions/IUnitOfWork.cs). | Business rules that belong to one aggregate (those go in Domain). EF Core, SQLite, ASP.NET types (`HttpContext`, `IResult`), SQL, file system paths. A DI container reference. | `LayerDependencyTests`, `ProviderIsolationTests`, `ProjectReferenceTests` |
 | **[Infrastructure](../../src/Ordering.Infrastructure/)** | Adapters for the ports: EF Core `DbContext`, mappings, repositories, the SQLite-specific code (only under [`Persistence/SqliteSpecific`](../../src/Ordering.Infrastructure/Persistence/SqliteSpecific/SqliteProviderSetup.cs)), later: outbox, clock, e-mail. | Business decisions. References to the Api or ASP.NET. SQLite types outside the `SqliteSpecific` namespace. | `LayerDependencyTests`, `ProviderIsolationTests` |
 | **[Api](../../src/Ordering.Api/)** | The composition root: reads configuration, registers services, maps HTTP to use cases and results back to HTTP. | Business logic. Direct use of EF Core or SQLite. "If the order is over the limit then ..." | `LayerDependencyTests` ("does not touch the database directly") |
 
@@ -92,7 +92,7 @@ flowchart TB
 | **Direction of dependency** | Presentation → Business → Data → **Database**. Everything ultimately depends on the schema. | Everything depends on the **Domain**. The database is a detail that depends on Application, not the other way round. |
 | **Where the model comes from** | Usually generated from or shaped by tables. Entities mirror rows. | Shaped by the business rules. Persistence is mapped *to* the model. |
 | **Business layer references** | The data access types (`DbContext`, repository implementations, sometimes `IQueryable`). | Only interfaces it defines itself (ports). |
-| **Testing business rules** | Needs a database, or heavy mocking of data access. | Domain tests need nothing; Application tests need a tiny fake ([example](../../tests/Ordering.Application.UnitTests/Health/SystemHealthCheckerTests.cs)). |
+| **Testing business rules** | Needs a database, or heavy mocking of data access. | Domain tests need nothing; Application tests need a tiny fake ([example](../../tests/Ordering.Application.UnitTests/Orders/UseCaseFlowTests.cs)). |
 | **Swapping the database** | Touches the business layer (queries, types, transaction handling leak upward). | Replace the Infrastructure adapters. See [ADR-0001](../08-decision-records/adr-0001-sqlite-instead-of-postgres.md) and the `SqliteSpecific` convention in [ADR-0002](../08-decision-records/adr-0002-clean-architecture-solution-layout.md). |
 | **Cost** | Fewer projects, fewer interfaces. | More projects, more indirection, a mapping step. |
 

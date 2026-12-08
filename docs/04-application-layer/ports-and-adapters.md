@@ -19,7 +19,7 @@ The application is a **hexagon**: the business core in the middle, **ports** on 
 ```mermaid
 flowchart LR
     subgraph Driving["Driving adapters (call the application)"]
-        HTTP["HTTP endpoints<br/>Ordering.Api (next phase)"]
+        HTTP["HTTP endpoints<br/>Ordering.Api"]
         TESTS["Tests<br/>(also a driver!)"]
     end
 
@@ -88,7 +88,7 @@ flowchart LR
 ### Two small tricks worth noticing
 
 - **`IServiceProvider` is the only container-shaped thing Application touches**, and it is part of the base class library. The dispatcher asks it for handlers; the Api's real container answers. No DI package is referenced ([`ServiceProviderExtensions`](../../src/Ordering.Application/Messaging/ServiceProviderExtensions.cs)).
-- **Wiring lives in the Api**, not the Application ([`AddOrderingApplication`](../../src/Ordering.Api/Composition/ApplicationServiceCollectionExtensions.cs)), because choosing concrete classes is composition. [`ApplicationCompositionTests`](../../tests/Ordering.Api.IntegrationTests/ApplicationCompositionTests.cs) builds the real container with stubs for the unfinished ports and proves every command has a handler and a validator.
+- **Wiring lives in the Api**, not the Application ([`AddApplication`](../../src/Ordering.Api/Composition/ApplicationServiceCollectionExtensions.cs)), because choosing concrete classes is composition. [`ApplicationCompositionTests`](../../tests/Ordering.Api.IntegrationTests/ApplicationCompositionTests.cs) builds the real container with stubs for the unfinished ports and proves every command has a handler and a validator.
 
 ## Why
 

@@ -1,5 +1,4 @@
 using System.Reflection;
-using Ordering.Application.Health;
 using Ordering.Domain.Abstractions;
 using Ordering.Infrastructure;
 
@@ -9,7 +8,7 @@ namespace Ordering.Architecture.Tests.Support;
 internal static class ProductionAssemblies
 {
     public static readonly Assembly Domain = typeof(IDomainEvent).Assembly;
-    public static readonly Assembly Application = typeof(SystemHealthChecker).Assembly;
+    public static readonly Assembly Application = typeof(Ordering.Application.Messaging.ICommandDispatcher).Assembly;
     public static readonly Assembly Infrastructure = typeof(PersistenceOptions).Assembly;
     public static readonly Assembly Api = typeof(Program).Assembly;
 

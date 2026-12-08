@@ -26,6 +26,7 @@ dotnet test                                        everything (what each phase m
 | Domain events live in an `.Events` namespace | `Domain_events_live_in_an_Events_namespace` | NetArchTest `ImplementInterface` + namespace |
 | Domain, Application and Infrastructure types are in `Ordering.Domain`, `Ordering.Application`, `Ordering.Infrastructure` | [NamespaceConventionTests](../../tests/Ordering.Architecture.Tests/NamespaceConventionTests.cs) | NetArchTest namespace predicates; compiler-generated types are ignored |
 | SQLite is used only under `Ordering.Infrastructure.Persistence.SqliteSpecific` | [ProviderIsolationTests](../../tests/Ordering.Architecture.Tests/ProviderIsolationTests.cs) using [ProviderUsageScanner](../../tests/Ordering.Architecture.Tests/Rules/ProviderUsageScanner.cs) | Inspects the IL (via Mono.Cecil, which NetArchTest already brings along) to see which **assembly** each called member comes from |
+| Endpoints and contracts use no Domain type in any signature; endpoints reference no EF Core, Infrastructure, repository or port | [ApiLayerTests](../../tests/Ordering.Architecture.Tests/ApiLayerTests.cs) using [ApiRules](../../tests/Ordering.Architecture.Tests/Rules/ApiRules.cs) and `ForbiddenDependencies.ForEndpoints` | Reflection over every declared member (including generic arguments) plus NetArchTest dependencies; see [thin-endpoints-fat-domain.md](../06-presentation/thin-endpoints-fat-domain.md) |
 
 ### Why not just namespaces for the SQLite rule?
 
@@ -43,6 +44,7 @@ A rule that quietly stops detecting anything is worse than no rule: it gives fal
 | [DomainTypeUsingEfCore](../../tests/Ordering.Architecture.Tests/Fixtures/DomainTypeUsingEfCore.cs), [DomainTypeUsingAspNet](../../tests/Ordering.Architecture.Tests/Fixtures/DomainTypeUsingAspNet.cs) | flags forbidden dependencies |
 | [BadlyPlacedEvent](../../tests/Ordering.Architecture.Tests/Fixtures/BadlyPlacedEvent.cs) vs [WellPlacedEvent](../../tests/Ordering.Architecture.Tests/Fixtures/Events/WellPlacedEvent.cs) | flags an event outside `.Events`, accepts one inside |
 | [TypeUsingSqliteExtension](../../tests/Ordering.Architecture.Tests/Fixtures/TypeUsingSqliteExtension.cs) | the scanner finds `UseSqlite`, which the namespace rule cannot |
+| [BadFatEndpoint](../../tests/Ordering.Architecture.Tests/Fixtures/BadEndpointTypes.cs) vs `GoodThinEndpoint` | the endpoint rules flag Domain types in signatures and EF/repository dependencies, and stay quiet on primitives |
 
 Fixtures live in the **test** assembly, which no production rule inspects, so they never affect the real results. Two more guards ensure the real rules are not vacuous: `Domain_assembly_is_actually_being_inspected` and `The_marked_namespace_really_contains_the_provider_code`.
 
@@ -96,7 +98,7 @@ Fails: `NamespaceConventionTests.Domain_types_are_in_Ordering_Domain`.
 
 ### 4. The Api talks to the database
 
-In `src/Ordering.Api/Program.cs`, add after `app.MapHealthEndpoints();`:
+In `src/Ordering.Api/Program.cs`, add after `app.MapEndpoints();`:
 
 ```csharp
 app.MapGet("/orders-count", (Ordering.Infrastructure.Persistence.OrderingDbContext db) => db.Database.CanConnect());
