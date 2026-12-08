@@ -39,8 +39,22 @@ Online order management for an e-commerce store.
 ## Persistence provider must stay swappable
 
 - The **Domain** and **Application** layers have **zero knowledge of SQLite** — no provider packages, types, or SQL-dialect assumptions.
-- Provider-specific code (value converters, concurrency-token handling, anything that exists only because of SQLite) lives **only in Infrastructure**, in **clearly marked classes** (naming/folder convention to be fixed in the Infrastructure phase and recorded in an ADR).
-- This is to be enforced by an architecture test (NetArchTest) once the projects exist.
+- Provider-specific code (value converters, concurrency-token handling, anything that exists only because of SQLite) lives **only in Infrastructure**, in the namespace/folder **`Ordering.Infrastructure.Persistence.SqliteSpecific`** (convention fixed in [ADR-0002](docs/08-decision-records/adr-0002-clean-architecture-solution-layout.md)).
+- Enforced by architecture tests (`ProviderIsolationTests`). Name ports and settings after what the application needs, never after the technology (`IDatabaseProbe`, `Persistence:DatabasePath`).
+
+## Solution layout and commands
+
+```text
+src/    Ordering.Domain (no dependencies) <- Ordering.Application <- Ordering.Infrastructure <- Ordering.Api (composition root)
+tests/  Ordering.Domain.UnitTests, Ordering.Application.UnitTests, Ordering.Architecture.Tests, Ordering.Api.IntegrationTests
+```
+
+- Dependency rule: dependencies point inwards only. Details: [docs/02-architecture](docs/02-architecture/clean-architecture-overview.md).
+- Application has no DI-container reference; **services are registered in the Api's `Program.cs`**.
+- Business logic never lives in the Api. Rules of one aggregate live in the aggregate.
+- `dotnet build` and `dotnet test` from the repo root; `dotnet run --project src/Ordering.Api` serves `GET /health` on http://localhost:5080.
+- FluentAssertions is **pinned to 7.x** (Apache-2.0) in `Directory.Packages.props`; do not upgrade without asking ([ADR-0003](docs/08-decision-records/adr-0003-test-stack-versions.md)).
+- Every new architecture rule needs a deliberately bad fixture proving it can fail (see `RuleSelfTests`).
 
 ## Working agreement
 

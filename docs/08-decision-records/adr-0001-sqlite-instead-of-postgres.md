@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-> Code links: no application code exists yet. Locations below are *planned* and are written as plain text; they become relative links when the Infrastructure phase lands.
+> Code links: the provider-specific namespace now exists, see [SqliteProviderSetup.cs](../../src/Ordering.Infrastructure/Persistence/SqliteSpecific/SqliteProviderSetup.cs) and [ADR-0002](adr-0002-clean-architecture-solution-layout.md). The in-memory test setup is [OrderingApiFactory.cs](../../tests/Ordering.Api.IntegrationTests/OrderingApiFactory.cs). The decimal converter and concurrency token do not exist yet; they will be linked when the Ordering mappings are written.
 
 ## Context
 
@@ -14,7 +14,7 @@ The development machine has **no Docker and nothing can be installed**. The only
 
 - Use **SQLite** through `Microsoft.EntityFrameworkCore.Sqlite` (NuGet only).
 - Integration tests use **SQLite in-memory with a single shared open connection**. An in-memory SQLite database exists only while its connection is open, so the test fixture opens the connection, keeps it open for the test's lifetime, and hands the same connection to every `DbContext` (and to `WebApplicationFactory` where relevant).
-- Keep the provider **swappable**: Domain and Application have zero knowledge of SQLite. Provider-specific code (value converters, concurrency-token handling) lives only in Infrastructure, in clearly marked classes (planned: a dedicated, obviously named folder/namespace under `Ordering.Infrastructure`, decided in the Infrastructure phase). An architecture test will enforce the boundary.
+- Keep the provider **swappable**: Domain and Application have zero knowledge of SQLite. Provider-specific code (value converters, concurrency-token handling) lives only in Infrastructure, in clearly marked classes (the namespace `Ordering.Infrastructure.Persistence.SqliteSpecific`, fixed in [ADR-0002](adr-0002-clean-architecture-solution-layout.md)). [ProviderIsolationTests](../../tests/Ordering.Architecture.Tests/ProviderIsolationTests.cs) enforce the boundary.
 
 ## Why
 

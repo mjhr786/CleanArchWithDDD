@@ -29,14 +29,14 @@ Rules: link to real files with relative paths, and don't link to files that don'
 
 | Section | Topic | Status |
 |---|---|---|
-| [01-strategic-design](01-strategic-design/how-to-read-this-section.md) | Domain, language, event storm, context map, aggregates | written (no code yet) |
-| 02-domain-model | Aggregates, entities, value objects, domain events | planned |
-| 03-application-layer | Commands, queries, dispatcher, mappings | planned |
-| 04-infrastructure | EF Core, SQLite specifics, repositories | planned |
-| 05-api | Minimal APIs, error handling | planned |
-| 06-testing | Domain, integration and architecture tests | planned |
-| 07-architecture-rules | Dependency rules enforced with NetArchTest | planned |
-| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 accepted |
+| [01-strategic-design](01-strategic-design/how-to-read-this-section.md) | Domain, language, event storm, context map, aggregates | written |
+| [02-architecture](02-architecture/clean-architecture-overview.md) | Dependency rule, solution structure, architecture tests | written (code: skeleton + health endpoint) |
+| 03-domain-model | The Order aggregate, value objects, domain events in code | planned |
+| 04-application-layer | Commands, queries, dispatcher, mappings | planned |
+| 05-infrastructure | EF Core mappings, SQLite specifics, repositories | planned |
+| 06-api | Minimal APIs for orders, error handling | planned |
+| 07-testing | Domain, integration and testing strategy | planned |
+| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 to 0003 |
 
 ### Strategic design (start here)
 
@@ -49,8 +49,28 @@ Rules: link to real files with relative paths, and don't link to files that don'
 | [bounded-contexts-and-context-map.md](01-strategic-design/bounded-contexts-and-context-map.md) | Ordering / Catalog / Inventory relationships and contracts |
 | [aggregates-and-invariants.md](01-strategic-design/aggregates-and-invariants.md) | The Order aggregate, numbered invariants INV-ORD-01..13, transaction boundary |
 
+### Architecture
+
+| Doc | What it answers |
+|---|---|
+| [clean-architecture-overview.md](02-architecture/clean-architecture-overview.md) | The dependency rule with our projects; what goes in / never goes in each layer; how it differs from N-tier |
+| [solution-structure.md](02-architecture/solution-structure.md) | Why each project exists, the reference graph, single-project alternative |
+| [architecture-tests.md](02-architecture/architecture-tests.md) | How the rules are enforced and how to break one on purpose |
+
+### Running it
+
+```text
+dotnet build
+dotnet test
+dotnet run --project src/Ordering.Api      then GET http://localhost:5080/health
+```
+
+The SQLite file path is `Persistence:DatabasePath` in [appsettings.json](../src/Ordering.Api/appsettings.json). Nothing else is needed.
+
 ### Decision records
 
 | ADR | Title | Status |
 |---|---|---|
 | [ADR-0001](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | SQLite instead of PostgreSQL | Accepted |
+| [ADR-0002](08-decision-records/adr-0002-clean-architecture-solution-layout.md) | Clean Architecture solution layout, composition root, SQLite isolation convention | Accepted |
+| [ADR-0003](08-decision-records/adr-0003-test-stack-versions.md) | Test stack versions (FluentAssertions 7.x, xUnit v2) | Accepted, needs your confirmation |
