@@ -26,4 +26,10 @@ public class NamespaceConventionTests
         NamespaceRules.TypesOutside(ProductionAssemblies.Infrastructure, ProductionAssemblies.InfrastructureNamespace)
             .Should().BeEmpty();
     }
+
+    [Fact]
+    public void Domain_repositories_are_interfaces_only_implementations_belong_in_Infrastructure()
+    {
+        RepositoryRules.RepositoriesThatAreNotInterfaces(ProductionAssemblies.Domain).Should().BeEmpty();
+    }
 }

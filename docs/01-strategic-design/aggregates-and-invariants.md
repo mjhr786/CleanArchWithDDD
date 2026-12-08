@@ -105,7 +105,7 @@ Each invariant is "always true after any operation completes". "Checked in" name
 
 Notes on the rules:
 
-- **Order limit is configuration, but the Domain does not read configuration.** The Application layer supplies the limit to the aggregate (exact mechanism decided in the Domain phase and recorded in an ADR). The *rule* lives in the aggregate; the *value* comes from outside.
+- **Order limit is configuration, but the Domain does not read configuration.** The Application layer supplies the limit to the aggregate (mechanism: passed as an `OrderLimits` argument, see [ADR-0004](../08-decision-records/adr-0004-outside-values-enter-as-arguments.md)). The *rule* lives in the aggregate; the *value* comes from outside.
 - **Empty drafts are legal** (INV-ORD-01). Rejecting empty drafts would make "start, then add the first line" impossible. The rule bites at `Submit` and never lets a submitted order lose its lines, because lines are frozen (INV-ORD-05).
 - **Duplicate SKUs are rejected** (INV-ORD-09) rather than merged, because merging two lines with different price snapshots would silently break INV-ORD-08.
 - **Cancelling a Confirmed order** is allowed; the `OrderCancelled` event makes Inventory release the stock (policy P4 in [event-storming.md](event-storming.md)).
@@ -134,7 +134,7 @@ Rule of thumb applied: **if two things do not have to be consistent in the same 
 
 ### Tests these invariants imply (written in the Domain phase)
 
-Each INV-ORD-nn gets at least one *positive* test (rule holds) and one *negative* test (violation rejected). Tests are named after the rule, for example `AddLine_with_different_currency_is_rejected` (INV-ORD-03). The state table above is tested exhaustively: every (state × operation) pair.
+Each INV-ORD-nn gets at least one *positive* test (rule holds) and one *negative* test (violation rejected). Tests are named after the rule, for example `INV_ORD_03_adding_a_line_in_another_currency_is_rejected` (see [the invariant tests](../../tests/Ordering.Domain.UnitTests/Orders/Invariants/Invariants_01_to_05.cs)). The state table above is tested exhaustively: every (state × operation) pair.
 
 ## Aggregate: StockItem (Inventory context): outline only
 

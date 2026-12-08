@@ -95,4 +95,18 @@ public class RuleSelfTests
         ProviderUsageScanner.TypesUsingSqliteOutside(TestAssembly, allowedNamespace: null)
             .Should().Contain(typeof(TypeUsingSqliteExtension).FullName!);
     }
+
+    [Fact]
+    public void Repository_rule_flags_a_repository_class_in_the_domain()
+    {
+        RepositoryRules.RepositoriesThatAreNotInterfaces(TestAssembly, typeof(BadRepository).Namespace)
+            .Should().ContainSingle().Which.Should().Be(typeof(BadRepository).FullName);
+    }
+
+    [Fact]
+    public void Repository_rule_inspects_the_real_domain_repositories()
+    {
+        Types.InAssembly(ProductionAssemblies.Domain).That().HaveNameEndingWith("Repository").GetTypes()
+            .Should().NotBeEmpty("otherwise the repository rule would pass vacuously");
+    }
 }

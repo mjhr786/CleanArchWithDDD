@@ -51,6 +51,7 @@ tests/  Ordering.Domain.UnitTests, Ordering.Application.UnitTests, Ordering.Arch
 
 - Dependency rule: dependencies point inwards only. Details: [docs/02-architecture](docs/02-architecture/clean-architecture-overview.md).
 - Application has no DI-container reference; **services are registered in the Api's `Program.cs`**.
+- Domain conventions: expected business failures return `Result` (exceptions only for programming errors, [ADR-0005](docs/08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md)); outside values (limit, time) are method arguments ([ADR-0004](docs/08-decision-records/adr-0004-outside-values-enter-as-arguments.md)); repository interfaces live in the Domain ([ADR-0006](docs/08-decision-records/adr-0006-repository-interfaces-live-in-the-domain.md)).
 - Business logic never lives in the Api. Rules of one aggregate live in the aggregate.
 - `dotnet build` and `dotnet test` from the repo root; `dotnet run --project src/Ordering.Api` serves `GET /health` on http://localhost:5080.
 - FluentAssertions is **pinned to 7.x** (Apache-2.0) in `Directory.Packages.props`; do not upgrade without asking ([ADR-0003](docs/08-decision-records/adr-0003-test-stack-versions.md)).

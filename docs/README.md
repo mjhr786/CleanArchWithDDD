@@ -31,12 +31,12 @@ Rules: link to real files with relative paths, and don't link to files that don'
 |---|---|---|
 | [01-strategic-design](01-strategic-design/how-to-read-this-section.md) | Domain, language, event storm, context map, aggregates | written |
 | [02-architecture](02-architecture/clean-architecture-overview.md) | Dependency rule, solution structure, architecture tests | written (code: skeleton + health endpoint) |
-| 03-domain-model | The Order aggregate, value objects, domain events in code | planned |
+| [03-domain-layer](03-domain-layer/entities-vs-value-objects.md) | Entities, value objects, the Order aggregate, events, Result, domain services, specifications | written (code: Ordering.Domain + unit tests) |
 | 04-application-layer | Commands, queries, dispatcher, mappings | planned |
 | 05-infrastructure | EF Core mappings, SQLite specifics, repositories | planned |
 | 06-api | Minimal APIs for orders, error handling | planned |
 | 07-testing | Domain, integration and testing strategy | planned |
-| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 to 0003 |
+| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 to 0006 |
 
 ### Strategic design (start here)
 
@@ -57,6 +57,17 @@ Rules: link to real files with relative paths, and don't link to files that don'
 | [solution-structure.md](02-architecture/solution-structure.md) | Why each project exists, the reference graph, single-project alternative |
 | [architecture-tests.md](02-architecture/architecture-tests.md) | How the rules are enforced and how to break one on purpose |
 
+### Domain layer
+
+| Doc | What it answers |
+|---|---|
+| [entities-vs-value-objects.md](03-domain-layer/entities-vs-value-objects.md) | Identity vs value equality; strongly typed ids; self-validating value objects |
+| [aggregates-and-consistency-boundaries.md](03-domain-layer/aggregates-and-consistency-boundaries.md) | Why `Order` is small, reference by ID, one transaction per aggregate, the state machine |
+| [domain-events.md](03-domain-layer/domain-events.md) | What events are; raised vs dispatched; outbox note |
+| [result-vs-exceptions.md](03-domain-layer/result-vs-exceptions.md) | Which failures are values and which are exceptions |
+| [domain-services-and-specifications.md](03-domain-layer/domain-services-and-specifications.md) | `OrderPricingPolicy` and reusable business rules |
+| [anemic-vs-rich-domain-model.md](03-domain-layer/anemic-vs-rich-domain-model.md) | Before/after with a real bug the anemic model allows |
+
 ### Running it
 
 ```text
@@ -74,3 +85,6 @@ The SQLite file path is `Persistence:DatabasePath` in [appsettings.json](../src/
 | [ADR-0001](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | SQLite instead of PostgreSQL | Accepted |
 | [ADR-0002](08-decision-records/adr-0002-clean-architecture-solution-layout.md) | Clean Architecture solution layout, composition root, SQLite isolation convention | Accepted |
 | [ADR-0003](08-decision-records/adr-0003-test-stack-versions.md) | Test stack versions (FluentAssertions 7.x, xUnit v2) | Accepted, needs your confirmation |
+| [ADR-0004](08-decision-records/adr-0004-outside-values-enter-as-arguments.md) | Order limit and current time enter the aggregate as arguments | Accepted |
+| [ADR-0005](08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md) | `Result` for expected failures, exceptions for programming errors | Accepted |
+| [ADR-0006](08-decision-records/adr-0006-repository-interfaces-live-in-the-domain.md) | Repository interfaces live in the Domain | Accepted |

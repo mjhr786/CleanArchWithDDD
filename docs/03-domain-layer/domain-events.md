@@ -1,0 +1,67 @@
+# Domain events
+
+> Question this answers: *what is a domain event, why does the aggregate only **collect** them, and why are they dispatched later?*
+> Builds on [event-storming.md](../01-strategic-design/event-storming.md), where the events and the policies that react to them were discovered.
+
+## Context
+
+When an order is submitted, other things must happen: Inventory reserves stock, a read model updates, the customer is e-mailed. If `Order.Submit` called all of them directly, the Order would depend on Inventory, e-mail and the database, and one failing e-mail would roll back the order. We want the order to say **"this happened"** and let others react, without the order knowing who they are.
+
+## Decision
+
+1. **A domain event is an immutable fact in the past tense**, a `sealed record` implementing [`IDomainEvent`](../../src/Ordering.Domain/Abstractions/IDomainEvent.cs), living in an `.Events` namespace next to its aggregate ([architecture test](../../tests/Ordering.Architecture.Tests/DomainModelRulesTests.cs) enforces the namespace). Ours, in [Orders/Events](../../src/Ordering.Domain/Orders/Events/): `OrderDraftStarted`, `OrderLineAdded`, `OrderLineQuantityChanged`, `OrderLineRemoved`, `ShippingAddressSet`, `OrderSubmitted`, `OrderConfirmed`, `OrderShipped`, `OrderCancelled`.
+2. **The aggregate raises events, it never dispatches them.** [`AggregateRoot<TId>`](../../src/Ordering.Domain/Abstractions/AggregateRoot.cs) keeps a private list, exposes it read-only (`DomainEvents`) and offers `ClearDomainEvents()`. `Order` calls the protected `Raise(...)` right after a successful state change.
+3. **Raised is not dispatched.**
+
+| Moment | Who | What |
+|---|---|---|
+| **Raised** | the aggregate, inside the behaviour method | adds the event to its in-memory list, in the same step as the state change |
+| **Dispatched** | the Application layer (a later phase) | after the whole command succeeds and the transaction commits, reads `DomainEvents`, hands each to its handlers, then calls `ClearDomainEvents()` |
+
+4. **Events carry the data their consumers need, and no more.** `OrderSubmitted` carries `OrderId`, `CustomerId`, the lines as `SubmittedLine(Sku, Quantity)`, the total, and the time, which is exactly what Inventory needs to reserve stock (policy P1 in [event-storming.md](../01-strategic-design/event-storming.md)), and no prices or product names.
+5. **Time comes in as an argument** (`DateTimeOffset now`). The Domain never calls `DateTime.UtcNow`, so tests are deterministic: [DomainEventTests](../../tests/Ordering.Domain.UnitTests/Orders/DomainEventTests.cs) compares whole events with `Be(new OrderConfirmed(order.Id, Now))`. See [ADR-0004](../08-decision-records/adr-0004-outside-values-enter-as-arguments.md).
+6. **A rejected action raises nothing, and a no-op raises nothing.** Setting the same quantity again succeeds without an event (tested).
+
+```csharp
+// inside Order.Confirm
+Status = next.Value;                         // 1. change state (after every check passed)
+Raise(new OrderConfirmed(Id, now));          // 2. record the fact; nothing else happens yet
+return Result.Success();
+```
+
+## Why
+
+- **Decoupling.** `Order` has no reference to Inventory, mailers or message buses; the dependency rule ([clean-architecture-overview.md](../02-architecture/clean-architecture-overview.md)) would forbid it anyway.
+- **Atomicity.** If events were dispatched inside the behaviour, handlers would run against an order that might still fail validation or fail to save. Collecting first and dispatching after commit means **events describe things that really happened**.
+- **Language.** Event names are ubiquitous-language facts a business person recognises ("Order submitted").
+- **Testability.** Asserting on `DomainEvents` needs no mocks or infrastructure.
+
+## Alternatives considered
+
+- **Handlers called directly from the aggregate.** Couples the aggregate to everything.
+- **Dispatch immediately when raised (in-process, synchronous).** Handlers see uncommitted data; a handler exception corrupts the command.
+- **.NET `event` / `EventHandler`.** Event subscriptions are references with a lifetime and are invisible to persistence.
+- **MediatR notifications.** Excluded by [CLAUDE.md](../../CLAUDE.md); we write a small explicit dispatcher in the Application phase.
+- **Derive events by diffing before/after state.** Possible (event sourcing flavours), but loses the *intent* ("cancelled" vs "status changed to 5").
+
+## Trade-offs
+
+- Events raised but never dispatched are **lost on a crash between commit and dispatch**. Production fixes this with a transactional **outbox**: events are saved in the same transaction as the aggregate and published by a background worker. We note this now and build it later (the SQLite table and polling are in Infrastructure).
+- Handlers must be **idempotent** (events may be delivered twice) and tolerate **eventual consistency**: Inventory learns of a submit slightly later.
+- Event contracts become a public API between contexts: renaming a property later is a breaking change, so we keep them small.
+- **Domain events vs integration events:** these are *domain* events, inside Ordering. Events sent to other contexts may be mapped to separate, versioned integration events, so internal refactors don't break consumers. In this teaching app we use the same records and say so.
+
+## Common mistakes
+
+- Naming events as commands (`SubmitOrder`) or CRUD (`OrderUpdated`) instead of facts (`OrderSubmitted`).
+- Raising an event before the state change is safe, then failing, so there is an event for something that never happened.
+- Putting the whole aggregate inside an event (consumers couple to your internals).
+- Doing the side effect (send e-mail) inside the aggregate.
+- Forgetting to clear events after dispatch, so a second save re-publishes them.
+- Mutable events or events that reference live entities rather than IDs and values.
+
+## Exercise for the reader
+
+1. The `OrderTimeline` read model in [event-storming.md](../01-strategic-design/event-storming.md) should show *who* cancelled an order (customer, support, or the system after a failed stock reservation). Which event needs a new field, and what would you call it? Add it with a test.
+2. Write a test showing that calling `Cancel` twice raises exactly **one** `OrderCancelled`. Which code path rejects the second call, and what does it return?
+3. Sketch (on paper) how an outbox table would store `OrderSubmitted`: columns, serialization, and how a worker would mark it processed. What happens if the worker crashes after publishing but before marking?
