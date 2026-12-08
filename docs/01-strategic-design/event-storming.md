@@ -143,7 +143,7 @@ Domain events vs integration events: an *integration event* is a domain event th
 | `WarehousePickList` | Warehouse | `OrderConfirmed` (add), `OrderShipped` and `OrderCancelled` (remove) | Orders to pack: lines and address only |
 | `OrderTimeline` | Support agent | all Ordering events | Chronological history including cancellation reasons |
 
-Read models contain **no business rules**. They may be queried straight from the database without loading aggregates (a decision for the Application phase).
+Read models contain **no business rules**. They may be queried straight from the database without loading aggregates (decided in [ADR-0008](../08-decision-records/adr-0008-reads-bypass-the-aggregate.md)).
 
 ## Aggregates the stickies point to
 
@@ -161,7 +161,7 @@ Read models contain **no business rules**. They may be queried straight from the
 | H2 | **Partial reservation.** Three lines, two in stock. | Reserving per SKU cannot be atomic across several StockItems. | Treat "all or nothing": on any failure, release what was reserved and publish one `StockReservationFailed`. Mechanism decided in the Inventory phase. |
 | H3 | **Reservation never answers.** Inventory is down. | Orders could stay Submitted forever. | Not modelled in the first phases. Production needs a timeout policy (for example, auto-cancel after N minutes). |
 | H4 | **Payment.** When is the customer charged? | Real orders are confirmed on payment *and* stock. | Out of scope. Production would add a payment step between Submit and Confirm. |
-| H5 | **Delivery of events.** What if the process crashes between saving the order and publishing `OrderSubmitted`? | Lost events leave orders stuck in Submitted. | Teaching version may publish in-process after commit; production needs a transactional outbox (see "What would change in production" in [ADR-0001](../08-decision-records/adr-0001-sqlite-instead-of-postgres.md)). |
+| H5 | **Delivery of events.** What if the process crashes between saving the order and publishing `OrderSubmitted`? | Lost events leave orders stuck in Submitted. | **Resolved:** a transactional outbox writes the integration event in the same transaction as the order, and a poller delivers it ([outbox-pattern.md](../05-infrastructure/outbox-pattern.md)). |
 | H6 | **Who may cancel what.** Authorization. | Customers must only cancel their own orders. | Authorization is out of scope; the actor is modelled, the login is not. |
 
 ## Decision: choreography with policies instead of one orchestrator

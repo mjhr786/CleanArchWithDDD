@@ -130,4 +130,4 @@ Four production projects (Domain, Application, Infrastructure, Api) with the ref
 - Thinking the Application layer is where all logic goes. Rules of one aggregate belong **in the aggregate**.
 
 ### What a real production system would add
-Cross-cutting concerns (logging, validation pipeline, authentication/authorization, transactions per use case), a transactional outbox for integration events, and API contracts versioning. None are needed for the health endpoint; each gets its own decision when it appears.
+Cross-cutting concerns (logging, validation pipeline, authentication/authorization, transactions per use case), and API contracts versioning. None are needed for the health endpoint; each gets its own decision when it appears. (Logging, validation and transactions per use case arrived with [ADR-0007](../08-decision-records/adr-0007-explicit-dispatcher-and-decorator-pipeline.md); the transactional outbox with [outbox-pattern.md](../05-infrastructure/outbox-pattern.md).)

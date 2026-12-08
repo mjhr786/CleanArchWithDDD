@@ -31,7 +31,7 @@ INV-ORD-04 says the order total never exceeds a **configurable** limit, re-check
 ## Trade-offs
 
 - Callers must pass `limits` and `now` on every call, which is some noise.
-- A caller could pass a *wrong* limit. The Application layer is trusted to supply the configured one; an application test (later phase) will check it.
+- A caller could pass a *wrong* limit. The Application layer is trusted to supply the configured one; an Application test checks it ([`AddOrderLine_hands_the_configured_limit_to_the_aggregate`](../../tests/Ordering.Application.UnitTests/Orders/CommandHandlerTests.cs)); the value comes through the [`IOrderLimitsProvider`](../../src/Ordering.Application/Abstractions/IOrderLimitsProvider.cs) port.
 - One number is read as "in the order's currency". Per-currency limits are a simplification we accept.
 
 ## What would change in production

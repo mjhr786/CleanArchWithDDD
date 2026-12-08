@@ -123,7 +123,7 @@ The difference is not the amount of discipline; it's that the rich model makes t
 ## Trade-offs
 
 - More up-front design; trivial CRUD feels heavier.
-- ORMs prefer public setters and parameterless constructors; the Infrastructure phase must map private state (private constructor, backing fields, converters). That is a cost we pay in one place.
+- ORMs prefer public setters and parameterless constructors; Infrastructure has to map private state (private constructor, backing fields, converters). That is a cost we pay in one place, itemised in [persistence-ignorance-and-ef-mapping.md](../05-infrastructure/persistence-ignorance-and-ef-mapping.md).
 - Aggregates must be loaded whole to run their rules, so design them small ([aggregates-and-consistency-boundaries.md](aggregates-and-consistency-boundaries.md)).
 - Reads are not served from aggregates; reporting goes through read models.
 - A rich model is not automatically a *good* model. Wrong boundaries or rules in the wrong place still hurt.

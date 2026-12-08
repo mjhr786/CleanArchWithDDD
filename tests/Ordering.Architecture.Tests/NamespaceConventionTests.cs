@@ -32,4 +32,16 @@ public class NamespaceConventionTests
     {
         RepositoryRules.RepositoriesThatAreNotInterfaces(ProductionAssemblies.Domain).Should().BeEmpty();
     }
+
+    [Fact]
+    public void Application_contracts_commands_queries_dtos_integration_events_expose_no_domain_types()
+    {
+        ApplicationRules.ContractTypesExposingDomainTypes(ProductionAssemblies.Application.GetTypes()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Query_handlers_do_not_depend_on_the_domain_model_they_read_from_the_read_model()
+    {
+        ApplicationRules.QueryHandlersDependingOnTheDomain(ProductionAssemblies.Application.GetTypes()).Should().BeEmpty();
+    }
 }

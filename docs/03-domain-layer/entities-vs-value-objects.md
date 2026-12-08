@@ -53,7 +53,7 @@ It has an `OrderLineId`, and its quantity changes while it stays "the same line"
 
 - More types and more small files than a table-shaped model.
 - `default(OrderId)` exists (struct) and is an empty Guid. We guard where it matters (`Order.StartDraft` throws) rather than pretend it can't exist.
-- EF Core needs value converters / owned types for all of this. That cost is paid in the Infrastructure phase, and deliberately not in the Domain.
+- EF Core needs value converters / owned types for all of this. That cost is paid in Infrastructure, and deliberately not in the Domain ([persistence-ignorance-and-ef-mapping.md](../05-infrastructure/persistence-ignorance-and-ef-mapping.md)).
 - `Money` rounds to 2 decimals for every currency. Real currencies differ (JPY has none, KWD has three).
 
 ## Common mistakes

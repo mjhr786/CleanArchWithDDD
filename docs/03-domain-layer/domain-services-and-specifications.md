@@ -78,7 +78,7 @@ A subtle point: the same fact ("open = not shipped and not cancelled") also exis
 ## What would change in production
 
 - Pricing would read a **price list or promotion rules** (Catalog or a Pricing context), handle currency conversion, stacking and expiry, and quotes would be *stored* with a validity time.
-- Specifications used by EF must be verified against the provider's translation (our SQLite tests will do this in the Infrastructure phase).
+- Specifications used by EF must be verified against the provider's translation (done: `OrderRepository.ListAsync` translates them to SQL, see [repository-and-unit-of-work.md](../05-infrastructure/repository-and-unit-of-work.md); only expressions EF can translate are allowed).
 
 ## Common mistakes
 

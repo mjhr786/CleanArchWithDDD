@@ -32,11 +32,11 @@ Rules: link to real files with relative paths, and don't link to files that don'
 | [01-strategic-design](01-strategic-design/how-to-read-this-section.md) | Domain, language, event storm, context map, aggregates | written |
 | [02-architecture](02-architecture/clean-architecture-overview.md) | Dependency rule, solution structure, architecture tests | written (code: skeleton + health endpoint) |
 | [03-domain-layer](03-domain-layer/entities-vs-value-objects.md) | Entities, value objects, the Order aggregate, events, Result, domain services, specifications | written (code: Ordering.Domain + unit tests) |
-| 04-application-layer | Commands, queries, dispatcher, mappings | planned |
-| 05-infrastructure | EF Core mappings, SQLite specifics, repositories | planned |
+| [04-application-layer](04-application-layer/use-cases-and-handlers.md) | Commands, queries, dispatcher, decorators, validation, ports | written (code: Ordering.Application + unit tests) |
+| [05-infrastructure](05-infrastructure/persistence-ignorance-and-ef-mapping.md) | EF Core mapping, repositories, outbox, concurrency, anti-corruption layer, SQLite ledger | written (code: Ordering.Infrastructure + integration tests) |
 | 06-api | Minimal APIs for orders, error handling | planned |
 | 07-testing | Domain, integration and testing strategy | planned |
-| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 to 0006 |
+| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 to 0011 |
 
 ### Strategic design (start here)
 
@@ -68,6 +68,27 @@ Rules: link to real files with relative paths, and don't link to files that don'
 | [domain-services-and-specifications.md](03-domain-layer/domain-services-and-specifications.md) | `OrderPricingPolicy` and reusable business rules |
 | [anemic-vs-rich-domain-model.md](03-domain-layer/anemic-vs-rich-domain-model.md) | Before/after with a real bug the anemic model allows |
 
+### 04-application-layer
+
+| Doc | One-line summary |
+|---|---|
+| [use-cases-and-handlers.md](04-application-layer/use-cases-and-handlers.md) | What a handler does and does not do; the "fat handler" anti-example; why decorator order matters |
+| [cqrs-explained.md](04-application-layer/cqrs-explained.md) | Lightweight CQRS as built, what full CQRS/event sourcing add, when not to use them |
+| [domain-events-vs-integration-events.md](04-application-layer/domain-events-vs-integration-events.md) | Two kinds of event, the dispatch-inside-the-save flow, handler failure |
+| [validation-strategy.md](04-application-layer/validation-strategy.md) | Input vs application vs domain validation, and not duplicating rules |
+| [ports-and-adapters.md](04-application-layer/ports-and-adapters.md) | The hexagon of this app (Mermaid), every port and its adapter |
+
+### 05-infrastructure
+
+| Doc | One-line summary |
+|---|---|
+| [persistence-ignorance-and-ef-mapping.md](05-infrastructure/persistence-ignorance-and-ef-mapping.md) | How a rich model maps to EF Core, and every compromise it cost |
+| [repository-and-unit-of-work.md](05-infrastructure/repository-and-unit-of-work.md) | Why no `IQueryable`, and why the DbContext already is the unit of work |
+| [outbox-pattern.md](05-infrastructure/outbox-pattern.md) | The dual-write problem, happy and crash paths, several instances in production |
+| [optimistic-concurrency.md](05-infrastructure/optimistic-concurrency.md) | Our `Version` token vs `rowversion` vs `xmin`, with a conflict diagram |
+| [anti-corruption-layer.md](05-infrastructure/anti-corruption-layer.md) | The Catalog's model beside ours, and the translator |
+| [sqlite-vs-production-database.md](05-infrastructure/sqlite-vs-production-database.md) | Every SQLite compromise and its production alternative |
+
 ### Running it
 
 ```text
@@ -88,3 +109,8 @@ The SQLite file path is `Persistence:DatabasePath` in [appsettings.json](../src/
 | [ADR-0004](08-decision-records/adr-0004-outside-values-enter-as-arguments.md) | Order limit and current time enter the aggregate as arguments | Accepted |
 | [ADR-0005](08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md) | `Result` for expected failures, exceptions for programming errors | Accepted |
 | [ADR-0006](08-decision-records/adr-0006-repository-interfaces-live-in-the-domain.md) | Repository interfaces live in the Domain | Accepted |
+| [ADR-0007](08-decision-records/adr-0007-explicit-dispatcher-and-decorator-pipeline.md) | Explicit command/query dispatcher with a decorator pipeline | Accepted |
+| [ADR-0008](08-decision-records/adr-0008-reads-bypass-the-aggregate.md) | Reads bypass the aggregate (lightweight CQRS) | Accepted |
+| [ADR-0009](08-decision-records/adr-0009-domain-events-dispatched-after-commit.md) | Domain events dispatched after commit; integration events are separate contracts | Partly superseded by ADR-0010 |
+| [ADR-0010](08-decision-records/adr-0010-domain-events-dispatched-before-commit.md) | Domain events are dispatched inside the save, before the commit | Accepted |
+| [ADR-0011](08-decision-records/adr-0011-outbox-version-token-and-sqlite-storage.md) | Transactional outbox, application-managed version token, SQLite storage conversions | Accepted |

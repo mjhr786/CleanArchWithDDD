@@ -11,8 +11,8 @@ Application code must load and store aggregates, but the Domain and Application 
 ## Decision
 
 - One repository **interface per aggregate root** is declared **in the Domain**, in the language of the domain: `IOrderRepository` (`GetByIdAsync`, `ListAsync(Specification<Order>)`, `Add`) and `ICustomerRepository`.
-- **Implementations live in Infrastructure** (EF Core, in a later phase) and are registered in the composition root.
-- No `Update`/`Delete`/`Save`: loaded aggregates are tracked by the unit of work, whose boundary is decided in the Application phase. No repository for `OrderLine`: only roots have repositories.
+- **Implementations live in Infrastructure** (EF Core: [`OrderRepository`](../../src/Ordering.Infrastructure/Persistence/Repositories/OrderRepository.cs), [`CustomerRepository`](../../src/Ordering.Infrastructure/Persistence/Repositories/CustomerRepository.cs)) and are registered in the composition root.
+- No `Update`/`Delete`/`Save`: loaded aggregates are tracked by the unit of work, whose boundary is the unit-of-work decorator ([ADR-0007](adr-0007-explicit-dispatcher-and-decorator-pipeline.md)). No repository for `OrderLine`: only roots have repositories.
 - An [architecture test](../../tests/Ordering.Architecture.Tests/NamespaceConventionTests.cs) fails if a type named `*Repository` in the Domain is not an interface.
 
 ## Why

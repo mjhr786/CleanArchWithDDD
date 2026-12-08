@@ -12,6 +12,21 @@ namespace Ordering.Domain.Orders;
 /// </summary>
 public sealed class OrderLine : Entity<OrderLineId>
 {
+    /// <summary>
+    /// For the persistence layer only (it cannot pass a <see cref="Money"/> through a constructor parameter, because Money is
+    /// stored as columns of the line, not as a scalar). Private, so domain code and callers cannot reach it, and the
+    /// properties are overwritten from the database straight after. One of the compromises listed in
+    /// docs/05-infrastructure/persistence-ignorance-and-ef-mapping.md.
+    /// </summary>
+    private OrderLine()
+        : base(default)
+    {
+        Sku = null!;
+        ProductName = null!;
+        UnitPrice = null!;
+        Quantity = null!;
+    }
+
     internal OrderLine(OrderLineId id, ProductId productId, Sku sku, string productName, Money unitPrice, Quantity quantity)
         : base(id)
     {

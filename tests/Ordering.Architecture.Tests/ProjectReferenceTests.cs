@@ -13,7 +13,7 @@ public class ProjectReferenceTests
     {
         { "Ordering.Domain", [], [] },
         { "Ordering.Application", ["Ordering.Domain"], [] },
-        { "Ordering.Infrastructure", ["Ordering.Application", "Ordering.Domain"], ["Microsoft.EntityFrameworkCore.Sqlite"] },
+        { "Ordering.Infrastructure", ["Ordering.Application", "Ordering.Domain"], ["Microsoft.EntityFrameworkCore.Sqlite", "Microsoft.Extensions.Hosting.Abstractions"] },
         { "Ordering.Api", ["Ordering.Application", "Ordering.Domain", "Ordering.Infrastructure"], [] },
     };
 

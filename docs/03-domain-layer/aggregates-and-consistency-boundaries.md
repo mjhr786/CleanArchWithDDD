@@ -55,7 +55,7 @@ A rejected call changes nothing and raises nothing. That is why every negative t
 
 - Showing "Ada's order with product images" needs a **read model** that joins by ID. Aggregates are for *changing* state, not for reporting.
 - Rules across aggregates (loyalty discount, "max open orders") become domain services or policies with their own consistency story ([domain-services-and-specifications.md](domain-services-and-specifications.md)).
-- Concurrent edits to the *same* order must be detected: optimistic concurrency with a version token, added in the Infrastructure phase ([ADR-0001](../08-decision-records/adr-0001-sqlite-instead-of-postgres.md)).
+- Concurrent edits to the *same* order must be detected: optimistic concurrency with a version token, built in Infrastructure ([optimistic-concurrency.md](../05-infrastructure/optimistic-concurrency.md); it bumps the order's version even when only a line changed).
 - A very large order would be slow to load as a whole. We assume an order has few lines; a real system would cap them.
 
 ## Common mistakes

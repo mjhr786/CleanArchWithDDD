@@ -1,17 +1,18 @@
 namespace Ordering.Infrastructure;
 
 /// <summary>
-/// Provider-neutral persistence settings. The Api binds these from appsettings.json
-/// ("Persistence" section). Note the name: "DatabasePath", not "SqlitePath". Swapping
-/// the provider later should not rename configuration.
+/// Provider-neutral names of the persistence settings. Note "DatabasePath", not "SqlitePath": swapping the provider later
+/// should not rename configuration. Relative paths are resolved against the application's content root, not the current directory.
 /// </summary>
-public sealed class PersistenceOptions
+public static class PersistenceOptions
 {
     public const string SectionName = "Persistence";
 
-    /// <summary>
-    /// Path of the database file. Relative paths are resolved against the application's
-    /// content root by the composition root, not against the current directory.
-    /// </summary>
-    public string DatabasePath { get; init; } = "data/ordering.db";
+    public const string DatabasePathKey = "Persistence:DatabasePath";
+
+    /// <summary>A file under the app's "data" folder.</summary>
+    public const string DefaultDatabasePath = "data/ordering.db";
+
+    /// <summary>Opt-in switch for creating the database at startup. The composition root additionally requires the Development environment.</summary>
+    public const string ApplyOnStartupKey = "Persistence:ApplyOnStartup";
 }

@@ -25,7 +25,7 @@ Online order management for an e-commerce store.
 
 ### Allowed dependencies (closed list)
 
-`Microsoft.EntityFrameworkCore.Sqlite` (and the EF Core packages it needs), `xunit` (+ runner and SDK test packages), `FluentAssertions`, `NetArchTest.Rules`, `Microsoft.AspNetCore.Mvc.Testing` (for `WebApplicationFactory`).
+`Microsoft.EntityFrameworkCore.Sqlite` (and the EF Core packages it needs), `Microsoft.Extensions.Hosting.Abstractions` (for the outbox `BackgroundService`, added in the Infrastructure phase), `xunit` (+ runner and SDK test packages), `FluentAssertions`, `NetArchTest.Rules`, `Microsoft.AspNetCore.Mvc.Testing` (for `WebApplicationFactory`). Also pre-approved for later, only if needed: `Microsoft.EntityFrameworkCore.Design` (design-time only) and `Microsoft.Extensions.Http`; neither is used yet.
 
 **Ask the user before adding any dependency not on this list.**
 
@@ -46,12 +46,15 @@ Online order management for an e-commerce store.
 
 ```text
 src/    Ordering.Domain (no dependencies) <- Ordering.Application <- Ordering.Infrastructure <- Ordering.Api (composition root)
-tests/  Ordering.Domain.UnitTests, Ordering.Application.UnitTests, Ordering.Architecture.Tests, Ordering.Api.IntegrationTests
+tests/  Ordering.Domain.UnitTests, Ordering.Application.UnitTests, Ordering.Infrastructure.IntegrationTests, Ordering.Architecture.Tests, Ordering.Api.IntegrationTests
 ```
 
 - Dependency rule: dependencies point inwards only. Details: [docs/02-architecture](docs/02-architecture/clean-architecture-overview.md).
 - Application has no DI-container reference; **services are registered in the Api's `Program.cs`**.
 - Domain conventions: expected business failures return `Result` (exceptions only for programming errors, [ADR-0005](docs/08-decision-records/adr-0005-result-for-expected-failures-exceptions-for-bugs.md)); outside values (limit, time) are method arguments ([ADR-0004](docs/08-decision-records/adr-0004-outside-values-enter-as-arguments.md)); repository interfaces live in the Domain ([ADR-0006](docs/08-decision-records/adr-0006-repository-interfaces-live-in-the-domain.md)).
+- Application conventions: one command/query = one handler returning `Result<T>` ([ADR-0007](docs/08-decision-records/adr-0007-explicit-dispatcher-and-decorator-pipeline.md)); handlers orchestrate, aggregates decide; decorator order lives only in `Pipelines`; queries use the read port and never load aggregates ([ADR-0008](docs/08-decision-records/adr-0008-reads-bypass-the-aggregate.md)); domain events are dispatched by the unit-of-work adapter **inside the save, before the commit**, and cross-context messages are separate primitive-only integration events ([ADR-0010](docs/08-decision-records/adr-0010-domain-events-dispatched-before-commit.md), which supersedes part of [ADR-0009](docs/08-decision-records/adr-0009-domain-events-dispatched-after-commit.md)); domain-event handlers may only do work that rolls back (no broker or e-mail calls). Application uses `System.IServiceProvider` only; `AddOrderingApplication` in the Api does the registration.
+- Infrastructure conventions ([ADR-0011](docs/08-decision-records/adr-0011-outbox-version-token-and-sqlite-storage.md)): one `IEntityTypeConfiguration` per entity, Domain stays free of EF (private constructors only, shadow properties for `Version`/`CreatedAt`); repositories return aggregates and never `IQueryable`; reads go through `ReadModel/` projections; integration events leave only through the transactional outbox (`IIntegrationEventPublisher` writes a row in the aggregate's transaction); concurrency conflicts surface as `ApplicationErrors.ConcurrencyConflict`, never as EF exceptions; the Catalog is reached only through `AntiCorruption/`. Every class in `SqliteSpecific` carries a `// PROVIDER-SPECIFIC (SQLite)` comment (architecture-tested). Synchronous `SaveChanges` is disabled.
+- No EF migration is committed: there is no `dotnet-tools.json`, and tools outside the allowed list need approval. The schema is created by `EnsureCreated`, opt-in (`Persistence:ApplyOnStartup`) and Development only.
 - Business logic never lives in the Api. Rules of one aggregate live in the aggregate.
 - `dotnet build` and `dotnet test` from the repo root; `dotnet run --project src/Ordering.Api` serves `GET /health` on http://localhost:5080.
 - FluentAssertions is **pinned to 7.x** (Apache-2.0) in `Directory.Packages.props`; do not upgrade without asking ([ADR-0003](docs/08-decision-records/adr-0003-test-stack-versions.md)).

@@ -109,4 +109,73 @@ public class RuleSelfTests
         Types.InAssembly(ProductionAssemblies.Domain).That().HaveNameEndingWith("Repository").GetTypes()
             .Should().NotBeEmpty("otherwise the repository rule would pass vacuously");
     }
+
+    [Fact]
+    public void Contract_rule_flags_dtos_commands_and_integration_events_that_expose_domain_types_but_not_primitive_ones()
+    {
+        var violations = ApplicationRules.ContractTypesExposingDomainTypes(
+            [typeof(BadOrderDto), typeof(BadCommand), typeof(BadIntegrationEvent), typeof(GoodOrderDto), typeof(GoodCommand)]);
+
+        violations.Should().Contain(message => message.StartsWith(typeof(BadOrderDto).FullName!, StringComparison.Ordinal) && message.Contains("Money", StringComparison.Ordinal));
+        violations.Should().Contain(message => message.StartsWith(typeof(BadOrderDto).FullName!, StringComparison.Ordinal) && message.Contains("OrderId", StringComparison.Ordinal),
+            "ids hidden inside a generic argument must be found too");
+        violations.Should().Contain(message => message.StartsWith(typeof(BadCommand).FullName!, StringComparison.Ordinal));
+        violations.Should().Contain(message => message.StartsWith(typeof(BadIntegrationEvent).FullName!, StringComparison.Ordinal));
+        violations.Should().NotContain(message => message.Contains("Good", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Contract_rule_inspects_the_real_application_contracts()
+    {
+        ProductionAssemblies.Application.GetTypes().Where(ApplicationRules.IsContractType).Should().HaveCountGreaterThan(10,
+            "otherwise the contract rule would pass vacuously");
+    }
+
+    [Fact]
+    public void Query_handler_rule_flags_a_handler_that_depends_on_a_domain_repository_and_not_a_clean_one()
+    {
+        var violations = ApplicationRules.QueryHandlersDependingOnTheDomain([typeof(BadQueryHandler), typeof(GoodQueryHandler)]);
+
+        violations.Should().NotBeEmpty()
+            .And.OnlyContain(message => message.StartsWith(typeof(BadQueryHandler).FullName!, StringComparison.Ordinal))
+            .And.Contain(message => message.Contains(nameof(Ordering.Domain.Orders.IOrderRepository), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Query_handler_rule_inspects_the_real_query_handlers()
+    {
+        ProductionAssemblies.Application.GetTypes()
+            .Where(type => type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(Ordering.Application.Messaging.IQueryHandler<,>)))
+            .Should().HaveCountGreaterThanOrEqualTo(2, "otherwise the query-handler rule would pass vacuously");
+    }
+
+    [Fact]
+    public void Queryable_rule_flags_methods_properties_and_task_wrapped_queryables_but_not_results()
+    {
+        var violations = InfrastructureRules.PublicMembersExposingQueryable([typeof(BadQueryableAdapter), typeof(GoodResultAdapter)]);
+
+        violations.Should().HaveCount(3)
+            .And.OnlyContain(message => message.Contains(nameof(BadQueryableAdapter), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Queryable_rule_inspects_the_real_infrastructure_adapters()
+    {
+        ProductionAssemblies.Infrastructure.GetTypes()
+            .Where(type => type.IsPublic && (type.Name.EndsWith("Repository", StringComparison.Ordinal)))
+            .Should().HaveCountGreaterThanOrEqualTo(3, "otherwise the IQueryable rule would pass vacuously");
+    }
+
+    [Fact]
+    public void Provider_marker_rule_flags_a_file_with_an_unmarked_type_and_accepts_a_marked_one()
+    {
+        const string unmarked = "namespace X;\n\ninternal sealed class SqliteThing\n{\n}\n";
+        var marked = $"namespace X;\n\n{InfrastructureRules.ProviderMarker}\ninternal sealed class SqliteThing\n{{\n}}\n";
+        var oneOfTwoMarked = $"{InfrastructureRules.ProviderMarker}\ninternal sealed class A;\n\ninternal sealed class B;\n";
+
+        InfrastructureRules.ProviderSpecificFilesWithoutMarker([("unmarked.cs", unmarked), ("marked.cs", marked), ("partial.cs", oneOfTwoMarked)])
+            .Should().HaveCount(2)
+            .And.Contain(message => message.StartsWith("unmarked.cs", StringComparison.Ordinal))
+            .And.Contain(message => message.StartsWith("partial.cs", StringComparison.Ordinal));
+    }
 }

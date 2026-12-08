@@ -1,3 +1,4 @@
+using Ordering.Api.Composition;
 using Ordering.Api.Endpoints;
 using Ordering.Application.Health;
 using Ordering.Infrastructure;
@@ -7,21 +8,24 @@ using Ordering.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var persistence = builder.Configuration.GetSection(PersistenceOptions.SectionName).Get<PersistenceOptions>()
-    ?? new PersistenceOptions();
-
-// Relative paths are resolved against the content root so "dotnet run" behaves the same from any folder.
-var databasePath = Path.GetFullPath(persistence.DatabasePath, builder.Environment.ContentRootPath);
-
-builder.Services.AddInfrastructure(databasePath);
+// Every port adapter: EF Core + SQLite persistence, outbox + poller, catalog ACL, clock, limits.
+// Relative database paths are resolved against the content root, so "dotnet run" behaves the same from any folder.
+builder.Services.AddInfrastructure(builder.Configuration);
 
 // Application services are registered here, explicitly, because the Application layer
 // deliberately has no dependency on a DI container.
 builder.Services.AddScoped<SystemHealthChecker>();
 
+// Dispatchers, handlers, validators and domain event handlers. Safe to call now: every port they need has an adapter.
+builder.Services.AddOrderingApplication();
+
 var app = builder.Build();
 
-await app.Services.InitializeDatabaseAsync();
+// Opt-in AND Development only: creates the schema (EnsureCreated, no migrations yet; see docs/05-infrastructure/sqlite-vs-production-database.md).
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>(PersistenceOptions.ApplyOnStartupKey))
+{
+    await app.Services.InitializeDatabaseAsync();
+}
 
 app.MapHealthEndpoints();
 

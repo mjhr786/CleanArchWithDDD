@@ -6,7 +6,7 @@ namespace Ordering.Domain.Abstractions;
 /// Collects domain events while the aggregate changes; the Application layer publishes
 /// them after the transaction commits.
 /// </summary>
-public abstract class AggregateRoot<TId> : Entity<TId>
+public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot
     where TId : notnull
 {
     private readonly List<IDomainEvent> _domainEvents = [];

@@ -16,7 +16,7 @@ When an order is submitted, other things must happen: Inventory reserves stock, 
 | Moment | Who | What |
 |---|---|---|
 | **Raised** | the aggregate, inside the behaviour method | adds the event to its in-memory list, in the same step as the state change |
-| **Dispatched** | the Application layer (a later phase) | after the whole command succeeds and the transaction commits, reads `DomainEvents`, hands each to its handlers, then calls `ClearDomainEvents()` |
+| **Dispatched** | the unit-of-work adapter ([`OrderingDbContext.SaveChangesAsync`](../../src/Ordering.Infrastructure/Persistence/OrderingDbContext.cs), [ADR-0010](../08-decision-records/adr-0010-domain-events-dispatched-before-commit.md)) | after the whole command succeeded and the save starts, reads `DomainEvents`, hands each to its handlers *before writing*, writes everything in one transaction, then calls `ClearDomainEvents()` |
 
 4. **Events carry the data their consumers need, and no more.** `OrderSubmitted` carries `OrderId`, `CustomerId`, the lines as `SubmittedLine(Sku, Quantity)`, the total, and the time, which is exactly what Inventory needs to reserve stock (policy P1 in [event-storming.md](../01-strategic-design/event-storming.md)), and no prices or product names.
 5. **Time comes in as an argument** (`DateTimeOffset now`). The Domain never calls `DateTime.UtcNow`, so tests are deterministic: [DomainEventTests](../../tests/Ordering.Domain.UnitTests/Orders/DomainEventTests.cs) compares whole events with `Be(new OrderConfirmed(order.Id, Now))`. See [ADR-0004](../08-decision-records/adr-0004-outside-values-enter-as-arguments.md).
@@ -32,7 +32,7 @@ return Result.Success();
 ## Why
 
 - **Decoupling.** `Order` has no reference to Inventory, mailers or message buses; the dependency rule ([clean-architecture-overview.md](../02-architecture/clean-architecture-overview.md)) would forbid it anyway.
-- **Atomicity.** If events were dispatched inside the behaviour, handlers would run against an order that might still fail validation or fail to save. Collecting first and dispatching after commit means **events describe things that really happened**.
+- **Atomicity.** If events were dispatched inside the behaviour, handlers would run against an order that might still fail validation or fail to save. Collecting first and dispatching during the save (before anything is written, and rolled back with it if the save fails, [ADR-0010](../08-decision-records/adr-0010-domain-events-dispatched-before-commit.md)) means **events describe things that really happened**.
 - **Language.** Event names are ubiquitous-language facts a business person recognises ("Order submitted").
 - **Testability.** Asserting on `DomainEvents` needs no mocks or infrastructure.
 
@@ -41,7 +41,7 @@ return Result.Success();
 - **Handlers called directly from the aggregate.** Couples the aggregate to everything.
 - **Dispatch immediately when raised (in-process, synchronous).** Handlers see uncommitted data; a handler exception corrupts the command.
 - **.NET `event` / `EventHandler`.** Event subscriptions are references with a lifetime and are invisible to persistence.
-- **MediatR notifications.** Excluded by [CLAUDE.md](../../CLAUDE.md); we write a small explicit dispatcher in the Application phase.
+- **MediatR notifications.** Excluded by [CLAUDE.md](../../CLAUDE.md); we wrote a small explicit [`DomainEventDispatcher`](../../src/Ordering.Application/Messaging/DomainEventDispatcher.cs).
 - **Derive events by diffing before/after state.** Possible (event sourcing flavours), but loses the *intent* ("cancelled" vs "status changed to 5").
 
 ## Trade-offs
@@ -49,7 +49,7 @@ return Result.Success();
 - Events raised but never dispatched are **lost on a crash between commit and dispatch**. Production fixes this with a transactional **outbox**: events are saved in the same transaction as the aggregate and published by a background worker. We note this now and build it later (the SQLite table and polling are in Infrastructure).
 - Handlers must be **idempotent** (events may be delivered twice) and tolerate **eventual consistency**: Inventory learns of a submit slightly later.
 - Event contracts become a public API between contexts: renaming a property later is a breaking change, so we keep them small.
-- **Domain events vs integration events:** these are *domain* events, inside Ordering. Events sent to other contexts may be mapped to separate, versioned integration events, so internal refactors don't break consumers. In this teaching app we use the same records and say so.
+- **Domain events vs integration events:** these are *domain* events, inside Ordering. Events sent to other contexts are mapped to separate, versioned **integration events** so internal refactors don't break consumers; see [domain-events-vs-integration-events.md](../04-application-layer/domain-events-vs-integration-events.md).
 
 ## Common mistakes
 

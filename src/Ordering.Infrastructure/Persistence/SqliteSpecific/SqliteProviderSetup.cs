@@ -1,34 +1,28 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Ordering.Infrastructure.Persistence.SqliteSpecific;
 
+// PROVIDER-SPECIFIC (SQLite)
 /// <summary>
-/// PROVIDER-SPECIFIC (SQLite). By convention, EVERYTHING that exists only because the
-/// database is SQLite lives in this namespace: choosing the provider, connection strings,
-/// and later the decimal value converter and the app-managed concurrency token
-/// (see ADR-0001 and ADR-0002). An architecture test fails if SQLite types are used
-/// anywhere else in the solution.
-/// To move to PostgreSQL: replace this namespace, nothing else changes.
+/// By convention, EVERYTHING that exists only because the database is SQLite lives in this namespace: choosing the
+/// provider and the connection string, the decimal and date storage rules (<see cref="SqliteModelConventions"/>) and the
+/// application-managed concurrency token (<see cref="SqliteVersionTokens"/>). An architecture test fails if SQLite
+/// types are used anywhere else in the solution. To move to PostgreSQL: replace this namespace, nothing else changes.
 /// </summary>
 internal static class SqliteProviderSetup
 {
-    public static IServiceCollection AddSqliteProvider(this IServiceCollection services, string databasePath)
+    /// <summary>Resolves the file path (relative paths are based on <paramref name="baseDirectory"/>), makes sure its folder exists, and selects SQLite.</summary>
+    public static void UseOrderingDatabase(this DbContextOptionsBuilder options, string databasePath, string baseDirectory)
     {
-        var fullPath = Path.GetFullPath(databasePath);
+        var fullPath = Path.GetFullPath(databasePath, baseDirectory);
 
-        // The options callback runs only when a DbContext is first created. Doing the folder work here
-        // (not at registration time) means a test host that swaps the database never touches the disk.
-        return services.AddDbContext<OrderingDbContext>(options =>
+        // SQLite will create the file but not its folder.
+        var directory = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrEmpty(directory))
         {
-            // SQLite will create the file but not its folder.
-            var directory = Path.GetDirectoryName(fullPath);
-            if (!string.IsNullOrEmpty(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
+            Directory.CreateDirectory(directory);
+        }
 
-            options.UseSqlite($"Data Source={fullPath}");
-        });
+        options.UseSqlite($"Data Source={fullPath}");
     }
 }
