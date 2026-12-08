@@ -9,7 +9,7 @@
 |---|---|---|---|
 | **Ordering** | The lifecycle and rules of an order | `Order`, `OrderLine`, price snapshots | Modelled in depth first (core) |
 | **Catalog** | What we sell and at what current price | `Product`, SKU, current price | Stand-in behind an interface first (supporting) |
-| **Inventory** | How much stock exists and what is promised to orders | `StockItem`, `Reservation` | Stand-in behind an interface first (supporting) |
+| **Inventory** | How much stock exists and what is promised to orders | `StockItem`, `StockReservation` | **Now a real module** (`Inventory.*`, own database), integrated by messages: [07-integration](../07-integration/bounded-context-integration.md) |
 
 Not contexts (generic, out of scope): identity, payments, tax, carriers, notifications. See [domain-overview.md](domain-overview.md).
 
@@ -83,7 +83,7 @@ Contracts use **only primitives and simple records**, never the other context's 
 
 - One module per context: Ordering first; Catalog and Inventory start as in-process stand-ins that implement the *same* interfaces a real module would.
 - The Application layer of Ordering defines the **ports** it needs (for example, a pricing lookup), shaped by Ordering's needs. Adapters implement them in Infrastructure. This is the ACL in code.
-- Events flow in-process after the transaction commits. A real system needs a transactional outbox and a broker; see hot spot H5 in [event-storming.md](event-storming.md).
+- Between contexts, events flow through a transactional outbox, an in-memory bus and an inbox (see [bounded-context-integration.md](../07-integration/bounded-context-integration.md)); a real system would swap the bus for a broker (hot spot H5 in [event-storming.md](event-storming.md)).
 - Each context will get its own schema/tables later; no cross-context joins, no cross-context foreign keys.
 - Dependency rule (to be enforced by an architecture test): Ordering must not reference Catalog or Inventory domain types.
 

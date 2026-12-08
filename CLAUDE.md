@@ -9,7 +9,7 @@ You are a principal software architect and mentor. The user is a .NET developer 
 Online order management for an e-commerce store.
 
 - Bounded contexts: **Ordering**, **Catalog**, **Inventory**.
-- We start with **Ordering**. Catalog and Inventory are introduced later, and only when a phase calls for them.
+- We started with **Ordering**; **Inventory** is the second context (a modular monolith, hosted inside `Ordering.Api`). Catalog is still only an anti-corruption stand-in and is introduced later, when a phase calls for it.
 
 ## Tech
 
@@ -47,6 +47,10 @@ Online order management for an e-commerce store.
 ```text
 src/    Ordering.Domain (no dependencies) <- Ordering.Application <- Ordering.Infrastructure <- Ordering.Api (composition root)
 tests/  Ordering.Domain.UnitTests, Ordering.Application.UnitTests, Ordering.Infrastructure.IntegrationTests, Ordering.Architecture.Tests, Ordering.Api.IntegrationTests
+        Inventory.Domain.UnitTests, Inventory.Application.UnitTests, Integration.Tests (cross-context saga scenarios)
+
+Second context (same layering, own database): Inventory.Domain <- Inventory.Application <- Inventory.Infrastructure
+Shared:  Shared.Contracts (records/enums only, no references) <- Shared.Messaging (bus abstraction + in-memory bus)
 ```
 
 - Dependency rule: dependencies point inwards only. Details: [docs/02-architecture](docs/02-architecture/clean-architecture-overview.md).
@@ -56,6 +60,7 @@ tests/  Ordering.Domain.UnitTests, Ordering.Application.UnitTests, Ordering.Infr
 - Infrastructure conventions ([ADR-0011](docs/08-decision-records/adr-0011-outbox-version-token-and-sqlite-storage.md)): one `IEntityTypeConfiguration` per entity, Domain stays free of EF (private constructors only, shadow properties for `Version`/`CreatedAt`); repositories return aggregates and never `IQueryable`; reads go through `ReadModel/` projections; integration events leave only through the transactional outbox (`IIntegrationEventPublisher` writes a row in the aggregate's transaction); concurrency conflicts surface as `ApplicationErrors.ConcurrencyConflict`, never as EF exceptions; the Catalog is reached only through `AntiCorruption/`. Every class in `SqliteSpecific` carries a `// PROVIDER-SPECIFIC (SQLite)` comment (architecture-tested). Synchronous `SaveChanges` is disabled.
 - No EF migration is committed: there is no `dotnet-tools.json`, and tools outside the allowed list need approval. The schema is created by `EnsureCreated`, opt-in (`Persistence:ApplyOnStartup`) and Development only; the demo customer is inserted the same way (`Persistence:SeedDemoData`).
 - Api conventions ([ADR-0012](docs/08-decision-records/adr-0012-error-mapping-and-problem-details.md), [ADR-0013](docs/08-decision-records/adr-0013-idempotency-keys-at-the-http-edge.md), [docs/06-presentation](docs/06-presentation/request-lifecycle.md)): one `IEndpoint` class per feature under `Endpoints/Orders`, handler = named `static` method that only binds, builds a command/query, calls the dispatcher and maps the `Result`; request/response contracts in `Contracts/` with hand-written mapping, never Domain types; **every** failure goes through `ErrorHttpMapping` + `ProblemFactory` (RFC 9457; a new `Error` code needs a row there AND in `docs/06-presentation/error-handling-and-problem-details.md`, a test enforces it); 409 = conflicts with current state, 422 = business rule; unexpected exceptions only via `GlobalExceptionHandler`; `Idempotency-Key` through `IdempotencyFilter`; liveness has no checks, readiness = database + outbox lag. Endpoints may not reference EF Core, Infrastructure, Domain aggregates or `Application.Abstractions` (`ApiLayerTests`).
+- Modular-monolith conventions ([ADR-0014](docs/08-decision-records/adr-0014-all-or-nothing-stock-reservation.md), [ADR-0015](docs/08-decision-records/adr-0015-one-shared-contracts-project.md), [ADR-0016](docs/08-decision-records/adr-0016-orchestrated-saga-inbox-and-timeout.md), [docs/07-integration](docs/07-integration/bounded-context-integration.md)): Ordering.* and Inventory.* never reference each other; **only `Ordering.Api` (composition root) references both**, and the contexts share only `Shared.Contracts` (immutable records/enums, no dependencies, no domain types, never used in a Domain project) and `Shared.Messaging`. Messages leave through each context's own outbox and are consumed through its own **inbox** (message id = primary key, row written in the same transaction as the handling). The order flow is run by the explicit `OrderFulfillmentProcess` (persisted `OrderFulfillmentState`); a reservation is all-or-nothing in one transaction; messages may be duplicated, late or reordered, so every handler must converge. Each context has its own SQLite database and its own `SqliteSpecific` namespace. Tests drive the flow with explicit steps and a fake clock, never `Task.Delay`.
 - Business logic never lives in the Api. Rules of one aggregate live in the aggregate.
 - `dotnet build` and `dotnet test` from the repo root; `dotnet run --project src/Ordering.Api` serves `GET /health/live`, `GET /health/ready` and the OpenAPI document (`/openapi/v1.json`) on http://localhost:5080; scenarios to click through are in `src/Ordering.Api/requests/ordering.http`.
 - FluentAssertions is **pinned to 7.x** (Apache-2.0) in `Directory.Packages.props`; do not upgrade without asking ([ADR-0003](docs/08-decision-records/adr-0003-test-stack-versions.md)).

@@ -62,6 +62,10 @@ flowchart BT
 
 The graph is itself a test: [ProjectReferenceTests.cs](../../tests/Ordering.Architecture.Tests/ProjectReferenceTests.cs) parses each `.csproj` and fails if a reference is added or missing.
 
+## Since the Inventory phase: a second context and two shared projects
+
+The graph above is Ordering's. Inventory has the same three layers (`Inventory.Domain` <- `Inventory.Application` <- `Inventory.Infrastructure`), and two small projects sit beside the contexts: [Shared.Contracts](../../src/Shared.Contracts/IntegrationEvent.cs) (the messages, no dependencies) and [Shared.Messaging](../../src/Shared.Messaging/IIntegrationEventBus.cs) (bus abstraction and in-memory implementation). Both contexts' Application and Infrastructure projects reference those two; nothing else crosses. `Ordering.Api` references both contexts and hosts them, the only exception, and the architecture tests say so ([ModularMonolithTests](../../tests/Ordering.Architecture.Tests/ModularMonolithTests.cs)). See [bounded-context-integration.md](../07-integration/bounded-context-integration.md) and [ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md).
+
 ## Why each project exists
 
 | Project | Reason it is separate | What is in it today |

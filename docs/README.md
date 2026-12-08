@@ -35,8 +35,9 @@ Rules: link to real files with relative paths, and don't link to files that don'
 | [04-application-layer](04-application-layer/use-cases-and-handlers.md) | Commands, queries, dispatcher, decorators, validation, ports | written (code: Ordering.Application + unit tests) |
 | [05-infrastructure](05-infrastructure/persistence-ignorance-and-ef-mapping.md) | EF Core mapping, repositories, outbox, concurrency, anti-corruption layer, SQLite ledger | written (code: Ordering.Infrastructure + integration tests) |
 | [06-presentation](06-presentation/request-lifecycle.md) | Thin endpoints, ProblemDetails, idempotency, observability, the request lifecycle | written (code: Ordering.Api + API integration tests) |
-| 07-testing | Domain, integration and testing strategy | planned |
-| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 to 0013 |
+| [07-integration](07-integration/bounded-context-integration.md) | Second bounded context (Inventory), integration events, saga, inbox, modular monolith | written (code: Inventory.*, Shared.*, Integration.Tests) |
+| 09-testing | Domain, integration and testing strategy | planned |
+| [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 to 0016 |
 
 ### Strategic design (start here)
 
@@ -99,6 +100,16 @@ Rules: link to real files with relative paths, and don't link to files that don'
 | [idempotency.md](06-presentation/idempotency.md) | `Idempotency-Key`, replay, and the concurrent-duplicate race |
 | [observability.md](06-presentation/observability.md) | Correlation ids, log scopes, liveness vs readiness, outbox lag as a health signal |
 
+### 07-integration
+
+| Doc | What it teaches |
+|---|---|
+| [bounded-context-integration.md](07-integration/bounded-context-integration.md) | Context map recap, why contracts exist, integration vs domain events, what we duplicated on purpose |
+| [saga-and-eventual-consistency.md](07-integration/saga-and-eventual-consistency.md) | `OrderFulfillmentProcess`: happy path, compensation, late cancellation, timeout, state diagram, orchestration vs choreography |
+| [inbox-idempotency.md](07-integration/inbox-idempotency.md) | The inbox table, the same-transaction guarantee, duplicates, out-of-order messages, the unique-constraint race |
+| [multi-database-on-sqlite.md](07-integration/multi-database-on-sqlite.md) | One database per context, what SQLite cannot demonstrate, production changes |
+| [modular-monolith-vs-microservices.md](07-integration/modular-monolith-vs-microservices.md) | Trade-offs and a step-by-step extraction checklist |
+
 ### Running it
 
 ```text
@@ -126,3 +137,6 @@ The SQLite file path is `Persistence:DatabasePath` in [appsettings.json](../src/
 | [ADR-0011](08-decision-records/adr-0011-outbox-version-token-and-sqlite-storage.md) | Transactional outbox, application-managed version token, SQLite storage conversions | Accepted |
 | [ADR-0012](08-decision-records/adr-0012-error-mapping-and-problem-details.md) | One error table, RFC 9457 problem details, structured validation errors | Accepted |
 | [ADR-0013](08-decision-records/adr-0013-idempotency-keys-at-the-http-edge.md) | Idempotency keys at the HTTP edge, settled by a unique constraint | Accepted |
+| [ADR-0014](08-decision-records/adr-0014-all-or-nothing-stock-reservation.md) | Multi-SKU reservation is all-or-nothing in one transaction (`StockReservation` aggregate) | Accepted |
+| [ADR-0015](08-decision-records/adr-0015-one-shared-contracts-project.md) | One `Shared.Contracts` project | Accepted |
+| [ADR-0016](08-decision-records/adr-0016-orchestrated-saga-inbox-and-timeout.md) | Orchestrated saga, inbox per context, timeout that cancels | Accepted |

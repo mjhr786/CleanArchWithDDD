@@ -16,8 +16,8 @@ These audiences need different things. Inside the context, an event may carry ri
 
 | | Domain event | Integration event |
 |---|---|---|
-| Example | [`OrderSubmitted`](../../src/Ordering.Domain/Orders/Events/OrderSubmitted.cs) | [`OrderSubmittedIntegrationEvent`](../../src/Ordering.Application/IntegrationEvents/OrderSubmittedIntegrationEvent.cs) |
-| Lives in | Domain, `.Events` namespace | Application, `IntegrationEvents` |
+| Example | [`OrderSubmitted`](../../src/Ordering.Domain/Orders/Events/OrderSubmitted.cs) | [`OrderSubmittedIntegrationEvent`](../../src/Shared.Contracts/Ordering/OrderSubmittedIntegrationEvent.cs) |
+| Lives in | Domain, `.Events` namespace | the `Shared.Contracts` project, shared by both contexts ([ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md); the second context is described in [bounded-context-integration.md](../07-integration/bounded-context-integration.md)) |
 | Raised by | The aggregate, inside a behaviour method | A domain-event **handler**, inside the save (it writes an outbox row; delivery comes later) |
 | Payload | Domain types (`Money`, `Sku`, `OrderId`) | **Primitives only** (`Guid`, `string`, `decimal`, `int`) plus `EventId` |
 | Audience | This bounded context | Other contexts / external systems |

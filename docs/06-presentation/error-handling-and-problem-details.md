@@ -33,6 +33,7 @@ The test [ErrorMappingTests](../../tests/Ordering.Api.IntegrationTests/ErrorMapp
 | `OrderNotFound` | 404 | Not found | [ApplicationErrors](../../src/Ordering.Application/Errors/ApplicationErrors.cs) | `GET /orders/{unknown id}` |
 | `OrderLineNotFound` | 404 | Not found | [OrderErrors](../../src/Ordering.Domain/Orders/OrderErrors.cs) | changing a line id the order does not have |
 | `ConcurrencyConflict` | 409 | State conflict | [ApplicationErrors](../../src/Ordering.Application/Errors/ApplicationErrors.cs) | somebody else saved the order first; reload and retry |
+| `DuplicateMessage` | 409 | State conflict | [ApplicationErrors](../../src/Ordering.Application/Errors/ApplicationErrors.cs) | the inbox already holds this message id; only message consumers meet it, never an HTTP request (mapped so a future HTTP path cannot leak a 500) |
 | `InvalidStateTransition` | 409 | State conflict | [OrderErrors](../../src/Ordering.Domain/Orders/OrderErrors.cs) (INV-ORD-06, 13) | ship before confirm, submit twice |
 | `OrderNotEditable` | 409 | State conflict | [OrderErrors](../../src/Ordering.Domain/Orders/OrderErrors.cs) (INV-ORD-05) | add a line to a submitted order |
 | `OrderAlreadyShipped` | 409 | State conflict | [OrderErrors](../../src/Ordering.Domain/Orders/OrderErrors.cs) (INV-ORD-07) | cancel a shipped order |
