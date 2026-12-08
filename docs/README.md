@@ -29,7 +29,7 @@ Rules: link to real files with relative paths, and don't link to files that don'
 
 | Section | Topic | Status |
 |---|---|---|
-| 01-overview | Domain, bounded contexts, solution layout | planned |
+| [01-strategic-design](01-strategic-design/how-to-read-this-section.md) | Domain, language, event storm, context map, aggregates | written (no code yet) |
 | 02-domain-model | Aggregates, entities, value objects, domain events | planned |
 | 03-application-layer | Commands, queries, dispatcher, mappings | planned |
 | 04-infrastructure | EF Core, SQLite specifics, repositories | planned |
@@ -37,6 +37,17 @@ Rules: link to real files with relative paths, and don't link to files that don'
 | 06-testing | Domain, integration and architecture tests | planned |
 | 07-architecture-rules | Dependency rules enforced with NetArchTest | planned |
 | [08-decision-records](08-decision-records/adr-0001-sqlite-instead-of-postgres.md) | ADRs | ADR-0001 accepted |
+
+### Strategic design (start here)
+
+| Doc | What it answers |
+|---|---|
+| [how-to-read-this-section.md](01-strategic-design/how-to-read-this-section.md) | Reading order; CRUD vs DDD with one worked example |
+| [domain-overview.md](01-strategic-design/domain-overview.md) | Business scenario, actors, core/supporting/generic subdomains |
+| [ubiquitous-language.md](01-strategic-design/ubiquitous-language.md) | Glossary and terms that differ per context |
+| [event-storming.md](01-strategic-design/event-storming.md) | Events, commands, policies, read models, hot spots |
+| [bounded-contexts-and-context-map.md](01-strategic-design/bounded-contexts-and-context-map.md) | Ordering / Catalog / Inventory relationships and contracts |
+| [aggregates-and-invariants.md](01-strategic-design/aggregates-and-invariants.md) | The Order aggregate, numbered invariants INV-ORD-01..13, transaction boundary |
 
 ### Decision records
 
