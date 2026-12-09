@@ -146,6 +146,9 @@ Read modules 01 to 07 in order, and inside a module follow the table order. Modu
 | [11-exercises.md](11-exercises.md) | Twelve progressive exercises without solutions | 10 min | 25 h (all twelve; 1 to 4 h each) |
 | [12-keeping-docs-honest.md](12-keeping-docs-honest.md) | How the docs tests keep links and type names true | 5 min | 15 min |
 | [13-retrospective.md](13-retrospective.md) | What was easy, hard, over-engineered; next steps | 5 min | 15 min |
+| [14-interview-questions.md](14-interview-questions.md) | Interview preparation: about 65 questions with short answers, follow-ups and code proof; style comparison, SOLID, context-map patterns, contrast glossary | 45 min | 2 h (say the answers aloud) |
+| [reviews/review-modular-monolith.md](reviews/review-modular-monolith.md) | Skeptical design review of Ordering + Inventory: 17 findings with file/line, why, fix (no code changed) | 20 min | 30 min |
+| [reviews/review-interview-readiness.md](reviews/review-interview-readiness.md) | Can a reader answer DDD / Clean Architecture interview questions? 12 findings: stale spots, missing comparisons and vocabulary | 15 min | 20 min |
 
 **After modules 08 to 13 you will be able to** decide which patterns a given project actually needs, justify each with an ADR, recognise over-engineering, and keep documentation and code in agreement.
 

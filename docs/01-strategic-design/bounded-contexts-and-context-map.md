@@ -1,7 +1,7 @@
 # Bounded contexts and context map
 
 > Terminology: **upstream** supplies something; **downstream** depends on it. See [ubiquitous-language.md](ubiquitous-language.md) for the terms that differ per context.
-> Names in `code font` are planned code names, not links.
+> Class names are the real ones; the stand-in Catalog is the only part still behind an interface with an in-memory adapter.
 
 ## The three contexts
 
@@ -29,14 +29,14 @@ flowchart LR
   end
 
   subgraph ORDERING["Ordering (core)"]
-    ACL1["ACL: PricingAdapter, translates the Catalog contract to ProductSnapshot"]:::acl
+    ACL1["ACL: CatalogPriceProvider + CatalogTranslator, translate the Catalog contract to a PriceQuote"]:::acl
     ORD["Order aggregate"]:::ctx
-    ACL2["ACL: InventoryEventsAdapter, translates Inventory events to Order commands"]:::acl
+    ACL2["ACL: StockReservationIntegrationHandlers, translate Inventory events to saga steps"]:::acl
     ORDPL["Published language: OrderSubmitted, OrderCancelled"]:::ctx
   end
 
   subgraph INVENTORY["Inventory (supporting)"]
-    ACL3["ACL: OrderEventsAdapter, translates Ordering events to ReserveStock and Release"]:::acl
+    ACL3["ACL: OrderIntegrationHandlers, translate Ordering events to ReserveStockForOrder and ReleaseStockForOrder"]:::acl
     INV["StockItem, Reservation"]:::ctx
     INVPL["Published language: StockReserved, StockReservationFailed"]:::ctx
   end
@@ -59,9 +59,9 @@ flowchart LR
 
 | # | Upstream → Downstream | Pattern | What crosses the boundary | Why this pattern |
 |---|---|---|---|---|
-| R1 | **Catalog → Ordering** | **Customer-Supplier** with a **Published Language** on the Catalog side and an **Anti-Corruption Layer** in Ordering | A query contract: `ProductId`, `Sku`, `Name`, `UnitPrice` (amount + currency as primitives), `IsSellable` | Ordering *needs* prices and Catalog agrees to keep that contract stable (customer-supplier). Catalog's own model is much bigger (descriptions, categories, images). The ACL in Ordering copies only what an order line needs into a `ProductSnapshot`, so Catalog's growth never reaches the Order aggregate. |
+| R1 | **Catalog → Ordering** | **Customer-Supplier** with a **Published Language** on the Catalog side and an **Anti-Corruption Layer** in Ordering | A query contract: `ProductId`, `Sku`, `Name`, `UnitPrice` (amount + currency as primitives), `IsSellable` | Ordering *needs* prices and Catalog agrees to keep that contract stable (customer-supplier). Catalog's own model is much bigger (descriptions, categories, images). The ACL in Ordering copies only what an order line needs into a [PriceQuote](../../src/Ordering.Domain/Orders/PriceQuote.cs) (see [CatalogTranslator.cs](../../src/Ordering.Infrastructure/AntiCorruption/CatalogTranslator.cs)), so Catalog's growth never reaches the Order aggregate. |
 | R2 | **Ordering → Inventory** | **Published Language** (integration events); Inventory has an **ACL** | `OrderSubmitted { OrderId, Lines[ Sku, Quantity ] }`, `OrderCancelled { OrderId }` | Ordering is the authority on *what the customer wants*. Inventory has no business reading an order; it needs only SKUs and quantities. Events keep the call asynchronous (eventual consistency). |
-| R3 | **Inventory → Ordering** | **Published Language** (integration events); Ordering has an **ACL** | `StockReserved { OrderId, ReservationId }`, `StockReservationFailed { OrderId, Skus[] }` | Inventory is the authority on stock. Ordering translates the answer into a command (`ConfirmOrder` or `CancelOrder`) via an adapter, so the Order aggregate never sees Inventory's vocabulary. |
+| R3 | **Inventory → Ordering** | **Published Language** (integration events); Ordering has an **ACL** | `StockReserved { OrderId, Lines[ Sku, Quantity ] }`, `StockReservationFailed { OrderId, Reason, Sku? }` | Inventory is the authority on stock. Ordering translates the answer into a command (`ConfirmOrder` or `CancelOrder`) via an adapter, so the Order aggregate never sees Inventory's vocabulary. |
 | R4 | Catalog ↔ Inventory | **No direct relationship** | `Sku` as a shared **identifier** only | They only agree on what a SKU *is called*. Neither calls the other. |
 | R5 | Identity → Ordering | Generic, **Conformist** | `CustomerId` | We take identity as-is from whatever identity provider is used. Not modelled. |
 
@@ -71,11 +71,11 @@ R2 and R3 together form a two-way collaboration, but each direction is its own o
 
 | Contract | Owner | Fields (primitives only) | Consumers |
 |---|---|---|---|
-| Product pricing query | Catalog | `ProductId`, `Sku`, `Name`, `UnitPriceAmount`, `Currency`, `IsSellable` | Ordering (ACL: `ProductSnapshot`) |
+| Product pricing query | Catalog | `ProductId`, `Sku`, `Name`, `UnitPriceAmount`, `Currency`, `IsSellable` | Ordering (ACL: `PriceQuote`) |
 | `OrderSubmitted` | Ordering | `OrderId`, `Lines[Sku, Quantity]`, `OccurredAt` | Inventory |
 | `OrderCancelled` | Ordering | `OrderId`, `Reason`, `OccurredAt` | Inventory |
-| `StockReserved` | Inventory | `OrderId`, `ReservationId`, `OccurredAt` | Ordering |
-| `StockReservationFailed` | Inventory | `OrderId`, `Skus[]`, `OccurredAt` | Ordering |
+| `StockReserved` | Inventory | `OrderId`, `Lines[Sku, Quantity]`, plus the envelope | Ordering |
+| `StockReservationFailed` | Inventory | `OrderId`, `Reason`, `Sku?`, plus the envelope | Ordering |
 
 Contracts use **only primitives and simple records**, never the other context's domain types. Contract versions are additive-only in this project; a real system needs a versioning policy.
 
@@ -93,7 +93,7 @@ Contracts use **only primitives and simple records**, never the other context's 
 Three contexts need to cooperate on products, quantities and reservations. The quickest path is a shared project containing common types (`Money`, `Sku`, `Product`).
 
 ### Decision
-No shared kernel. Contexts communicate through **published contracts of primitives** and each context translates them in its own **anti-corruption layer**. The only shared things are the SKU **identifier** and the contract definitions themselves.
+No shared **domain** kernel: no `Money`, `Sku` or `Product` type is shared. Contexts communicate through **published contracts of primitives** ([Shared.Contracts](../../src/Shared.Contracts/IntegrationEvent.cs): immutable records, each carrying an `EventId`, `CorrelationId` and `OccurredOn` envelope) and each context translates them in its own **anti-corruption layer**. The only other shared project is a **technical** one, [Shared.Messaging](../../src/Shared.Messaging/IIntegrationEventBus.cs) (the bus abstraction), with no domain vocabulary ([ADR-0015](../08-decision-records/adr-0015-one-shared-contracts-project.md)). Technical plumbing such as the dispatcher is currently *copied* per context; see the [design review](../reviews/review-modular-monolith.md).
 
 ### Why
 A shared kernel creates lockstep releases and tempts people to use another context's types in their domain. The ACL costs a mapping class and buys independence. Because Ordering is the core subdomain, it is the context we most want protected from others' changes.

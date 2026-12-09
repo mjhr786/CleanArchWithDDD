@@ -46,7 +46,7 @@ return Result.Success();
 
 ## Trade-offs
 
-- Events raised but never dispatched are **lost on a crash between commit and dispatch**. Production fixes this with a transactional **outbox**: events are saved in the same transaction as the aggregate and published by a background worker. We note this now and build it later (the SQLite table and polling are in Infrastructure).
+- Domain events are dispatched in-process, inside the save and before the commit ([ADR-0010](../08-decision-records/adr-0010-domain-events-dispatched-before-commit.md)), so they are **not** a delivery guarantee to other contexts. Cross-context messages use a separate, primitive-only integration event written to the transactional [outbox](../05-infrastructure/outbox-pattern.md) in the same transaction and published by a background worker, so a crash between commit and publish loses nothing.
 - Handlers must be **idempotent** (events may be delivered twice) and tolerate **eventual consistency**: Inventory learns of a submit slightly later.
 - Event contracts become a public API between contexts: renaming a property later is a breaking change, so we keep them small.
 - **Domain events vs integration events:** these are *domain* events, inside Ordering. Events sent to other contexts are mapped to separate, versioned **integration events** so internal refactors don't break consumers; see [domain-events-vs-integration-events.md](../04-application-layer/domain-events-vs-integration-events.md).

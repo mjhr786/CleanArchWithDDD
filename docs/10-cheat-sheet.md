@@ -70,4 +70,4 @@ Pattern → why it exists → where to read it in this repo → the smell when i
 
 ## Related documents
 
-[Docs index](README.md) · [ADR index](08-decision-records/README.md) · [When not to use DDD](09-when-not-to-use-ddd.md) · [Exercises](11-exercises.md) · [Keeping docs honest](12-keeping-docs-honest.md)
+[Docs index](README.md) · [ADR index](08-decision-records/README.md) · [When not to use DDD](09-when-not-to-use-ddd.md) · [Exercises](11-exercises.md) · [Interview questions](14-interview-questions.md) · [Keeping docs honest](12-keeping-docs-honest.md)

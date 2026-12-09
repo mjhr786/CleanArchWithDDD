@@ -3,8 +3,8 @@ namespace Ordering.Domain.Abstractions;
 /// <summary>
 /// The single entry point to an aggregate. Everything inside the aggregate is changed
 /// through the root, so the root can guarantee the invariants.
-/// Collects domain events while the aggregate changes; the Application layer publishes
-/// them after the transaction commits.
+/// Collects domain events while the aggregate changes; the unit-of-work adapter dispatches
+/// them inside the save, BEFORE the commit, so handler writes roll back with the aggregate (ADR-0010).
 /// </summary>
 public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot
     where TId : notnull
